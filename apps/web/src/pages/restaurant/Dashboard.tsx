@@ -167,17 +167,17 @@ export default function RestaurantDashboard() {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Quick Date Presets */}
-            <div className="flex bg-[#0f111a] border border-border/60 rounded-xl p-1 gap-1 overflow-x-auto no-scrollbar max-w-full flex-nowrap">
+            <div className="flex bg-slate-100 dark:bg-[#0f111a] border border-slate-200 dark:border-border/60 rounded-xl p-1 gap-1 overflow-x-auto no-scrollbar max-w-full flex-nowrap">
               {(['Today', 'Yesterday', 'Current Week', 'Current Month', 'Custom'] as DatePreset[]).map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setDateRange(preset)}
                   className={cn(
-                    "px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                    "px-3 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all whitespace-nowrap",
                     dateRange === preset
-                      ? "bg-blue-600 text-white shadow-lg shadow-blue-600/20"
-                      : "text-text-muted hover:text-text-primary hover:bg-white/5"
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "text-slate-700 dark:text-text-muted hover:text-slate-900 dark:hover:text-text-primary hover:bg-white dark:hover:bg-white/5"
                   )}
                 >
                   {preset === 'Current Week' ? 'This Week' : preset === 'Current Month' ? 'This Month' : preset}
@@ -187,7 +187,7 @@ export default function RestaurantDashboard() {
 
             {/* Custom Date Pickers */}
             {dateRange === 'Custom' && (
-              <div className="flex items-center gap-1.5 bg-[#0f111a] border border-border/60 rounded-xl px-2.5 py-1 text-xs animate-in fade-in duration-150">
+              <div className="flex items-center gap-1.5 bg-white dark:bg-[#0f111a] border border-slate-300 dark:border-border/60 rounded-xl px-2.5 py-1 text-xs animate-in fade-in duration-150">
                 <input
                   type="date"
                   value={startDate}
@@ -227,8 +227,8 @@ export default function RestaurantDashboard() {
           </div>
         </div>
 
-        {/* Professional Stats Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3 sm:gap-4">
+        {/* Professional Stats Grid — Full readable titles & numbers, ZERO clipping */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[
             {
               label: dateRange === 'Today' ? "Today's Orders" : dateRange === 'Yesterday' ? "Yesterday's Orders" : `Orders (${periodLabel})`,
@@ -280,30 +280,26 @@ export default function RestaurantDashboard() {
           ].map((s, i) => {
             const slug = s.label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
             return (
-              <div key={i} data-testid={`stat-card-${slug}`} className="bg-bg-secondary border border-border rounded-xl p-4 flex flex-col justify-between group hover:border-blue-500/30 transition-all cursor-default shadow-sm h-28 relative overflow-hidden">
-                <div className="flex justify-between items-start z-10">
-                  <span className="text-[9px] font-black uppercase text-text-muted tracking-widest leading-none truncate max-w-[85%]">{s.label}</span>
-                  <div className={cn("p-1.5 rounded-lg bg-white/5 border border-white/5", `text-${s.color}-400`)}>
+              <div key={i} data-testid={`stat-card-${slug}`} className="bg-white dark:bg-bg-secondary border border-slate-200 dark:border-border rounded-xl p-4 flex flex-col justify-between group hover:border-blue-500/40 transition-all cursor-default shadow-sm min-h-[104px] relative overflow-hidden">
+                <div className="flex justify-between items-start gap-2 z-10">
+                  <span className="text-[11px] font-extrabold uppercase text-slate-600 dark:text-text-muted tracking-wide leading-tight">{s.label}</span>
+                  <div className={cn("p-2 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/5 shrink-0", `text-${s.color}-600 dark:text-${s.color}-400`)}>
                     {/* @ts-ignore */}
-                    <s.icon size={14} />
+                    <s.icon size={15} />
                   </div>
                 </div>
-                <div className="z-10 mt-auto">
-                  <div data-testid={`stat-value-${slug}`} className="text-xl font-black text-text-primary leading-none mb-1.5">{s.val}</div>
+                <div className="z-10 mt-2">
+                  <div data-testid={`stat-value-${slug}`} className="text-2xl font-black text-slate-900 dark:text-text-primary leading-tight mb-1">{s.val}</div>
                   {s.change !== undefined && (
-                    <div className={cn("text-[8px] font-black flex items-center gap-1", s.change >= 0 ? "text-success" : "text-danger")}>
-                      {s.change >= 0 ? '↑' : '↓'} {Math.abs(s.change).toFixed ? Math.abs(s.change).toFixed(1) : Math.abs(s.change)}% <span className="opacity-40 text-text-muted font-normal ml-1 whitespace-nowrap">vs Prev</span>
+                    <div className={cn("text-[10px] font-bold flex items-center gap-1", s.change >= 0 ? "text-emerald-600 dark:text-success" : "text-rose-600 dark:text-danger")}>
+                      {s.change >= 0 ? '↑' : '↓'} {Math.abs(s.change).toFixed ? Math.abs(s.change).toFixed(1) : Math.abs(s.change)}% <span className="text-slate-500 font-medium ml-1 whitespace-nowrap">vs Prev</span>
                     </div>
                   )}
                   {s.subtext && (
-                    <div className="text-[8px] font-bold text-violet-400 mt-0.5 truncate">
+                    <div className="text-[11px] font-bold text-violet-700 dark:text-violet-400 mt-0.5">
                       {s.subtext}
                     </div>
                   )}
-                </div>
-                <div className="absolute -bottom-4 -right-4 opacity-[0.03] group-hover:scale-110 transition-transform">
-                  {/* @ts-ignore */}
-                  <s.icon size={80} />
                 </div>
               </div>
             );
@@ -311,7 +307,7 @@ export default function RestaurantDashboard() {
         </div>
 
         {/* ── 🎟️ LIVE TOKEN COMMAND & VALUE HUB ── */}
-        <div data-testid="token-value-hub" className="bg-gradient-to-r from-[#17192b] via-[#141624] to-[#121320] border border-violet-500/30 rounded-xl p-4 sm:p-5 shadow-lg relative overflow-hidden">
+        <div data-testid="token-value-hub" className="bg-white dark:bg-gradient-to-r dark:from-[#17192b] dark:via-[#141624] dark:to-[#121320] border border-violet-200 dark:border-violet-500/30 rounded-xl p-4 sm:p-5 shadow-sm relative overflow-hidden">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="p-3 rounded-xl bg-violet-500/15 text-violet-400 border border-violet-500/25 shrink-0 shadow-inner">
@@ -335,42 +331,42 @@ export default function RestaurantDashboard() {
 
             {/* Metric pills */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 flex-1 lg:max-w-2xl">
-              <div className="bg-bg-secondary/80 border border-border/60 rounded-xl p-2.5 flex flex-col justify-between">
-                <span className="text-[9px] font-black uppercase text-text-muted tracking-wider">Paid Token Value</span>
-                <span className="text-base sm:text-lg font-black text-emerald-400 mt-1">
+              <div className="bg-slate-50 dark:bg-bg-secondary/80 border border-slate-200 dark:border-border/60 rounded-xl p-3 flex flex-col justify-between">
+                <span className="text-[10px] font-extrabold uppercase text-slate-600 dark:text-text-muted tracking-wide">Paid Token Value</span>
+                <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 mt-1">
                   {formatCurrency(stats.tokenValue ?? stats.tokenStats?.paidValue ?? stats.bakery?.tokenValue ?? 0)}
                 </span>
-                <span className="text-[9px] text-text-muted font-bold mt-0.5">
+                <span className="text-[10px] text-slate-500 dark:text-text-muted font-semibold mt-0.5">
                   {stats.tokenStats?.paidCount ?? stats.bakery?.tokensPaid ?? 0} Completed Bills
                 </span>
               </div>
 
-              <div className="bg-bg-secondary/80 border border-border/60 rounded-xl p-2.5 flex flex-col justify-between">
-                <span className="text-[9px] font-black uppercase text-text-muted tracking-wider">Pending / Open Value</span>
-                <span className="text-base sm:text-lg font-black text-amber-400 mt-1">
+              <div className="bg-slate-50 dark:bg-bg-secondary/80 border border-slate-200 dark:border-border/60 rounded-xl p-3 flex flex-col justify-between">
+                <span className="text-[10px] font-extrabold uppercase text-slate-600 dark:text-text-muted tracking-wide">Pending / Open</span>
+                <span className="text-lg font-black text-amber-600 dark:text-amber-400 mt-1">
                   {formatCurrency(stats.openTokenValue ?? stats.tokenStats?.openValue ?? 0)}
                 </span>
-                <span className="text-[9px] text-text-muted font-bold mt-0.5">
+                <span className="text-[10px] text-slate-500 dark:text-text-muted font-semibold mt-0.5">
                   {stats.tokenStats?.openCount ?? stats.bakery?.tokensPending ?? 0} Awaiting Payment
                 </span>
               </div>
 
-              <div className="bg-bg-secondary/80 border border-border/60 rounded-xl p-2.5 flex flex-col justify-between">
-                <span className="text-[9px] font-black uppercase text-text-muted tracking-wider">Total Generated Value</span>
-                <span className="text-base sm:text-lg font-black text-text-primary mt-1">
+              <div className="bg-slate-50 dark:bg-bg-secondary/80 border border-slate-200 dark:border-border/60 rounded-xl p-3 flex flex-col justify-between">
+                <span className="text-[10px] font-extrabold uppercase text-slate-600 dark:text-text-muted tracking-wide">Total Generated</span>
+                <span className="text-lg font-black text-slate-900 dark:text-text-primary mt-1">
                   {formatCurrency(stats.totalTokenValue ?? stats.tokenStats?.totalValue ?? 0)}
                 </span>
-                <span className="text-[9px] text-text-muted font-bold mt-0.5">
+                <span className="text-[10px] text-slate-500 dark:text-text-muted font-semibold mt-0.5">
                   {stats.tokenStats?.totalCount ?? stats.bakery?.tokensToday ?? 0} Total Tokens
                 </span>
               </div>
 
-              <div className="bg-bg-secondary/80 border border-border/60 rounded-xl p-2.5 flex flex-col justify-between">
-                <span className="text-[9px] font-black uppercase text-text-muted tracking-wider">Avg. Token Value</span>
-                <span className="text-base sm:text-lg font-black text-blue-400 mt-1">
+              <div className="bg-slate-50 dark:bg-bg-secondary/80 border border-slate-200 dark:border-border/60 rounded-xl p-3 flex flex-col justify-between">
+                <span className="text-[10px] font-extrabold uppercase text-slate-600 dark:text-text-muted tracking-wide">Avg. Token Value</span>
+                <span className="text-lg font-black text-blue-600 dark:text-blue-400 mt-1">
                   {formatCurrency(stats.tokenStats?.avgTokenValue || 0)}
                 </span>
-                <span className="text-[9px] text-text-muted font-bold mt-0.5">
+                <span className="text-[10px] text-slate-500 dark:text-text-muted font-semibold mt-0.5">
                   Per Completed Order
                 </span>
               </div>
@@ -390,7 +386,7 @@ export default function RestaurantDashboard() {
                 variant="secondary"
                 className="border-violet-500/30 text-violet-300 hover:bg-violet-500/10 font-black text-[10px] uppercase tracking-wider px-3.5 py-2"
                 onClick={() => navigate('/admin/subpos')}
-              >
+              > 
                 SubPOS
               </Button>
             </div> */}
@@ -400,14 +396,22 @@ export default function RestaurantDashboard() {
         {/* Bakery Specific: Branch & Stock Row */}
         <div className="grid grid-cols-1 gap-4">
           {/* Critical Stock Alerts */}
-          <div data-testid="low-stock-alerts" className="bg-red-500/5 border border-red-500/20 rounded-xl p-5 shadow-sm">
-            <h3 className="text-[10px] font-black text-red-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2 justify-between">
+          <div data-testid="low-stock-alerts" className="bg-red-50/70 dark:bg-red-500/5 border border-red-200 dark:border-red-500/20 rounded-xl p-5 shadow-sm">
+            <h3 className="text-xs font-black text-red-700 dark:text-red-400 uppercase tracking-[0.15em] mb-4 flex items-center gap-2 justify-between">
               <div className="flex items-center gap-2">
                 <Package className="w-4 h-4" />
                 <span>Low Stock Alerts</span>
-                <span className="text-[10px] text-red-200/80 font-black">({(invSummary?.lowStock || []).length + (invSummary?.menuImpactSummary?.lowMenuCount || 0)})</span>
+                <span className="text-xs text-red-600 dark:text-red-200/80 font-black">({(invSummary?.lowStock || []).length + (invSummary?.menuImpactSummary?.lowMenuCount || 0)})</span>
               </div>
-              <button onClick={() => setStockModalOpen(true)} className="text-[10px] font-black uppercase text-red-300/90">View All</button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => navigate('/admin/inventory/quick-stock')}
+                  className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold uppercase tracking-wider"
+                >
+                  + Quick Restock
+                </button>
+                <button onClick={() => setStockModalOpen(true)} className="text-[11px] font-extrabold uppercase text-red-700 dark:text-red-300 hover:underline">View All</button>
+              </div>
             </h3>
             {(invSummary?.lowStock || []).length > 0 ? (
               <div data-testid="low-stock-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -423,73 +427,73 @@ export default function RestaurantDashboard() {
                       key={idx}
                       data-testid={`low-stock-item-${idx}`}
                       className={cn(
-                        'border-2 rounded-lg p-3 transition-all',
-                        isCritical ? 'bg-red-950/40 border-red-500 shadow-lg shadow-red-500/20' :
-                          isVeryLow ? 'bg-orange-950/40 border-orange-500 shadow-lg shadow-orange-500/20' :
-                            'bg-yellow-950/40 border-yellow-500/50'
+                        'border rounded-xl p-3.5 transition-all bg-white dark:bg-transparent shadow-sm',
+                        isCritical ? 'border-red-300 dark:bg-red-950/40 dark:border-red-500' :
+                          isVeryLow ? 'border-orange-300 dark:bg-orange-950/40 dark:border-orange-500' :
+                            'border-amber-300 dark:bg-yellow-950/40 dark:border-yellow-500/50'
                       )}
                     >
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex-1 min-w-0">
                           <h4 className={cn(
-                            'font-bold text-[10px] uppercase tracking-tight truncate',
-                            isCritical ? 'text-red-300' :
-                              isVeryLow ? 'text-orange-300' :
-                                'text-yellow-300'
+                            'font-extrabold text-xs uppercase tracking-tight truncate',
+                            isCritical ? 'text-red-700 dark:text-red-300' :
+                              isVeryLow ? 'text-orange-700 dark:text-orange-300' :
+                                'text-amber-800 dark:text-yellow-300'
                           )}>
                             {item.name}
                           </h4>
-                          <p className="text-[9px] text-slate-400 mt-0.5">
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                             Category: {item.category?.name || '—'}
                           </p>
                         </div>
                         <div className={cn(
-                          'px-2 py-1 rounded-md font-black text-[9px] flex-shrink-0 ml-2',
+                          'px-2 py-0.5 rounded-md font-black text-[10px] flex-shrink-0 ml-2',
                           isCritical ? 'bg-red-600 text-white' :
-                            isVeryLow ? 'bg-orange-600 text-white' :
-                              'bg-yellow-600/60 text-white'
+                            isVeryLow ? 'bg-orange-500 text-white' :
+                              'bg-amber-500 text-white'
                         )}>
-                          {isCritical ? '⚠️ OUT' : isVeryLow ? '🔴 CRITICAL' : '🟡 LOW'}
+                          {isCritical ? 'OUT' : isVeryLow ? 'CRITICAL' : 'LOW'}
                         </div>
                       </div>
 
                       <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[10px]">
-                          <span className="text-text-muted">Current Stock:</span>
-                          <span className="font-black text-text-primary">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-slate-600 dark:text-text-muted font-semibold">Current Stock:</span>
+                          <span className="font-black text-slate-900 dark:text-text-primary">
                             {item.currentStock} {item.unit?.symbol || 'pcs'}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between text-[10px]">
-                          <span className="text-text-muted">Threshold:</span>
-                          <span className="font-black text-text-secondary">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-slate-600 dark:text-text-muted font-semibold">Threshold:</span>
+                          <span className="font-bold text-slate-800 dark:text-text-secondary">
                             {item.thresholdQty} {item.unit?.symbol || 'pcs'}
                           </span>
                         </div>
 
                         {/* Stock progress bar */}
-                        <div className="mt-2 bg-black/30 rounded-full h-1.5 overflow-hidden border border-white/10">
+                        <div className="mt-2 bg-slate-200 dark:bg-black/30 rounded-full h-2 overflow-hidden">
                           <div
                             className={cn(
                               'h-full transition-all',
                               isCritical ? 'bg-red-600' :
                                 isVeryLow ? 'bg-orange-500' :
-                                  'bg-yellow-500'
+                                  'bg-amber-500'
                             )}
                             style={{ width: `${Math.min(stockPercentage, 100)}%` }}
                           />
                         </div>
-                        <div className="text-[9px] text-slate-400 text-center">
+                        <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 text-center">
                           {stockPercentage}% of threshold
                         </div>
 
                         {/* Shortage info */}
                         {item.currentStock < item.thresholdQty && (
                           <div className={cn(
-                            'mt-2 px-2 py-1 rounded-lg text-[9px] font-bold text-center',
-                            isCritical ? 'bg-red-600/30 text-red-200' :
-                              isVeryLow ? 'bg-orange-600/30 text-orange-200' :
-                                'bg-yellow-600/30 text-yellow-200'
+                            'mt-2 px-2 py-1 rounded-lg text-[10px] font-bold text-center',
+                            isCritical ? 'bg-red-100 text-red-800 dark:bg-red-600/30 dark:text-red-200' :
+                              isVeryLow ? 'bg-orange-100 text-orange-800 dark:bg-orange-600/30 dark:text-orange-200' :
+                                'bg-amber-100 text-amber-800 dark:bg-yellow-600/30 dark:text-yellow-200'
                           )}>
                             Need {Math.ceil(item.thresholdQty - item.currentStock)} more units
                           </div>

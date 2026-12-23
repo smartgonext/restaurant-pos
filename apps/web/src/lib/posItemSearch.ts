@@ -16,7 +16,8 @@ export interface SearchableItem {
   name: string;
   price?: number;
   categoryId?: number | null;
-  category?: { id?: number; name?: string; [key: string]: any } | null;
+  isKOTEnabled?: boolean | null;
+  category?: { id?: number; name?: string; isKOTEnabled?: boolean; group?: { isKOTEnabled?: boolean } | null; [key: string]: any } | null;
   productQR?: string | null;
   inventoryItem?: {
     id?: number;
@@ -158,7 +159,13 @@ export function filterAndRankMenuItems<T extends SearchableItem>(
   // Browsing mode (no active search query)
   if (!q) {
     if (selectedCategoryId === 'kot') {
-      return items.filter((it) => Boolean(it.category?.isKOTEnabled));
+      return items.filter((it) => {
+        if (typeof it.isKOTEnabled === 'boolean') return it.isKOTEnabled;
+        if (it.category?.group && typeof it.category.group.isKOTEnabled === 'boolean') {
+          return it.category.group.isKOTEnabled;
+        }
+        return Boolean(it.category?.isKOTEnabled);
+      });
     }
     if (
       selectedCategoryId !== undefined &&

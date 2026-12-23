@@ -120,6 +120,7 @@ export default function BillSettings() {
       registerAutoCloseTime: prev.registerAutoCloseTime ?? billSettings.registerAutoCloseTime ?? '23:59',
       kotPrinterName: prev.kotPrinterName ?? billSettings.kotPrinterName ?? (localStorage.getItem('kot_printer_name') || ''),
       billPrinterName: prev.billPrinterName ?? billSettings.billPrinterName ?? (localStorage.getItem('bill_printer_name') || ''),
+      labelPrinterName: prev.labelPrinterName ?? (localStorage.getItem('label_printer_name') || ''),
       autoPrintKot: prev.autoPrintKot ?? billSettings.autoPrintKot ?? (localStorage.getItem('auto_print_kot') !== 'false'),
       autoPrintBill: prev.autoPrintBill ?? billSettings.autoPrintBill ?? (localStorage.getItem('auto_print_bill') !== 'false'),
     }));
@@ -140,6 +141,7 @@ export default function BillSettings() {
     savePrinterSettings({
       kotPrinterName: formData.kotPrinterName,
       billPrinterName: formData.billPrinterName,
+      labelPrinterName: formData.labelPrinterName,
       autoPrintKot: formData.autoPrintKot,
       autoPrintBill: formData.autoPrintBill,
     });
@@ -630,6 +632,42 @@ export default function BillSettings() {
                 Test KOT Printer
               </Button>
             </div>
+          </div>
+
+          {/* Dedicated Barcode / QR Label Printer */}
+          <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-4 space-y-3 md:col-span-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-emerald-700 uppercase flex items-center gap-1.5">
+                <Printer className="w-4 h-4 text-emerald-600" />
+                Dedicated Barcode / QR Label Printer (38×25 mm 2-Up)
+              </label>
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">Auto-Switches on Barcode Print</span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <select
+                value={formData.labelPrinterName || ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFormData({ ...formData, labelPrinterName: val });
+                  savePrinterSettings({ labelPrinterName: val });
+                }}
+                className="glass-input h-10 text-xs flex-1 font-bold border-emerald-500/40"
+              >
+                <option value="">Same as Bill / System Default Printer</option>
+                {printers.map((p) => (
+                  <option key={p.name} value={p.name}>
+                    {p.displayName || p.name} {p.isDefault ? '(Default)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="text-[11px] text-text-muted leading-relaxed">
+              When you print from <strong>Barcode Print</strong>, the app automatically sends directly to this label printer — no manual printer switching!
+              When printing bills/tokens, it automatically switches back to the <strong>Bill / Token Printer</strong>.
+              <br />
+              <strong>Tip (Desktop App):</strong> Electron prints 100% silently with zero popup dialog. If using Chrome directly, add <code className="px-1 py-0.5 rounded bg-slate-200 text-slate-900 font-mono text-[10px]">--kiosk-printing</code> to the Chrome shortcut.
+            </p>
           </div>
         </div>
       </Card>

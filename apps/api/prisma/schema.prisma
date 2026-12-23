@@ -320,6 +320,7 @@ model MenuItem {
  isAvailable Boolean @default(true)
  isDeleted Boolean @default(false)
  showOnCustomerSite Boolean @default(true)
+ isKOTEnabled Boolean? // optional per-item override: null = follow category, true = KOT, false = Non-KOT (direct sell)
  preparationTime Int?
  productQR String? @unique
  isAutoImage Boolean @default(true)

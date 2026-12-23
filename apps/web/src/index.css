@@ -3,6 +3,33 @@
 @tailwind utilities;
 
 :root {
+  --bg-base: #f8fafc;
+  --bg-primary: #ffffff;
+  --bg-secondary: #ffffff;
+  --bg-secondary-rgb: 255 255 255;
+  --bg-tertiary: #f1f5f9;
+  --bg-elevated: #ffffff;
+  --bg-card: #ffffff;
+  --border: #e2e8f0;
+  --border-rgb: 226 232 240;
+  --bg-hover: #f1f5f9;
+  --bg-hover-rgb: 241 245 249;
+  --accent-blue: #2563eb;
+  --accent-light: #0284c7;
+  --text: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --text-disabled: #94a3b8;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --sidebar-width: 256px;
+  --sidebar-collapsed: 72px;
+  --topbar-height: 56px;
+  --gradient-sidebar: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  color-scheme: light;
+}
+
+.dark {
   --bg-base: #0f1117;
   --bg-primary: #1a1d27;
   --bg-secondary: #1e2235;
@@ -16,17 +43,12 @@
   --bg-hover-rgb: 18 19 26;
   --accent-blue: #3b82f6;
   --accent-light: #0ea5e9;
-  --border: #2a2d3e;
   --text: #ffffff;
   --text-secondary: #e5e7eb;
   --text-muted: #9ca3af;
   --text-disabled: #6b7280;
-  --radius: 8px;
-  --radius-lg: 12px;
-  --sidebar-width: 256px;
-  --sidebar-collapsed: 72px;
-  --topbar-height: 56px;
   --gradient-sidebar: linear-gradient(180deg, #0a0f1e 0%, #020617 100%);
+  color-scheme: dark;
 }
 
 .light {
@@ -58,7 +80,7 @@
 }
 
 /* Light mode overrides for hardcoded dark background utilities */
-.light :is(.bg-\[\#0f1117\], .bg-\[\#1a1d27\], .bg-\[\#1e2235\], .bg-\[\#0b0f17\], .bg-\[\#0f1724\], .bg-gray-900, .bg-slate-900, .bg-slate-950, .bg-slate-800, .bg-gray-800, .bg-zinc-900, .bg-zinc-950, .bg-neutral-900, .bg-neutral-950) {
+.light :is(.bg-\[\#0f1117\], .bg-\[\#1a1d27\], .bg-\[\#1e2235\], .bg-\[\#0b0f17\], .bg-\[\#0f1724\], .bg-\[\#1a1c23\], .bg-\[\#0f1014\], .bg-\[\#14151a\], .bg-\[\#16181e\], .bg-gray-900, .bg-slate-900, .bg-slate-950, .bg-slate-800, .bg-gray-800, .bg-zinc-900, .bg-zinc-950, .bg-neutral-900, .bg-neutral-950) {
   background-color: #ffffff !important;
   color: #0f172a;
 }
@@ -69,17 +91,12 @@
 }
 
 /* Light mode high-contrast text rules */
-.light :is(h1, h2, h3, h4, h5, h6, th, label, strong):not(.bg-\[\#1a1c23\] *):not(.bg-\[\#0f1014\] *):not(.bg-gray-900 *):not(.bg-slate-900 *):not(.bg-slate-950 *):not(.bg-gray-800 *):not(.bg-black *) {
+.light :is(h1, h2, h3, h4, h5, h6, th, label, strong):not(.bg-blue-600 *):not(.bg-emerald-600 *):not(.bg-red-600 *):not(.bg-indigo-600 *):not(.bg-purple-600 *):not(.bg-green-600 *):not(.bg-orange-600 *):not(.bg-black *) {
   color: #0f172a !important;
 }
 
-.light :is(.text-white, .text-gray-50, .text-slate-50, .text-zinc-50, .text-neutral-50, .text-gray-100, .text-slate-100, .text-gray-200, .text-slate-200):not(.btn-primary):not(.btn-primary *):not(button *):not(.bg-blue-600 *):not(.bg-emerald-600 *):not(.bg-red-600 *):not(.bg-indigo-600 *):not(.bg-purple-600 *):not(.bg-green-600 *):not(.bg-\[\#1a1c23\] *):not(.bg-\[\#0f1014\] *):not(.bg-gray-900 *):not(.bg-slate-900 *):not(.bg-slate-950 *):not(.bg-gray-800 *):not(.bg-black *) {
+.light :is(.text-white, .text-gray-50, .text-slate-50, .text-zinc-50, .text-neutral-50, .text-gray-100, .text-slate-100, .text-gray-200, .text-slate-200):not(.btn-primary):not(.btn-primary *):not(button.bg-blue-600 *):not(button.bg-emerald-600 *):not(button.bg-red-600 *):not(button.bg-indigo-600 *):not(button.bg-purple-600 *):not(button.bg-green-600 *):not(button.bg-orange-600 *):not(.bg-blue-600):not(.bg-blue-600 *):not(.bg-emerald-600):not(.bg-emerald-600 *):not(.bg-red-600):not(.bg-red-600 *):not(.bg-red-500):not(.bg-red-500 *):not(.bg-indigo-600):not(.bg-indigo-600 *):not(.bg-purple-600):not(.bg-purple-600 *):not(.bg-green-600):not(.bg-green-600 *):not(.bg-orange-600):not(.bg-orange-600 *):not(.bg-black *) {
   color: #0f172a !important;
-}
-
-/* Explicit rule: Any text inside dark containers or cards in light mode MUST STAY BRIGHT WHITE (except inputs) */
-.light :is(.bg-\[\#1a1c23\], .bg-\[\#0f1014\], .bg-gray-900, .bg-slate-900, .bg-slate-950, .bg-gray-800, .bg-black) :is(.text-white, .text-gray-50, .text-slate-50, .text-gray-100, .text-slate-100, .text-gray-200, .text-slate-200, h1, h2, h3, h4, h5, h6, p, div, span):not(input):not(textarea):not(select) {
-  color: #ffffff !important;
 }
 
 .light :is(.text-gray-400, .text-slate-400, .text-gray-300, .text-slate-300) {
@@ -128,7 +145,10 @@
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05) !important;
 }
 
-/* Tables */
+.light .bg-gradient-card {
+  background-image: none !important;
+  background-color: #ffffff !important;
+}
 .light table th {
   background-color: #f8fafc !important;
   color: #475569 !important;
@@ -145,115 +165,159 @@
   background-color: #f8fafc !important;
 }
 
-/* Sidebar & Navigation - Keep Sidebar Dark and Premium in both themes */
+/* Sidebar & Navigation - Crisp White in Light Mode, Sleek Dark in Dark Mode */
 .light aside,
-.light .sidebar,
-aside,
-.sidebar {
+.light .sidebar {
+  background: #ffffff !important;
+  border-right: 1px solid #e2e8f0 !important;
+}
+
+.dark aside,
+.dark .sidebar {
   background: linear-gradient(180deg, #0b1329 0%, #070c18 100%) !important;
   border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
 .light aside .sidebar-link,
-.light .sidebar .sidebar-link,
-aside .sidebar-link,
-.sidebar .sidebar-link {
+.light .sidebar .sidebar-link {
+  color: #334155 !important;
+}
+
+.dark aside .sidebar-link,
+.dark .sidebar .sidebar-link {
   color: #94a3b8 !important;
 }
 
 .light aside .sidebar-link:hover,
-.light .sidebar .sidebar-link:hover,
-aside .sidebar-link:hover,
-.sidebar .sidebar-link:hover {
+.light .sidebar .sidebar-link:hover {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+.dark aside .sidebar-link:hover,
+.dark .sidebar .sidebar-link:hover {
   background-color: rgba(255, 255, 255, 0.05) !important;
   color: #ffffff !important;
 }
 
 .light aside .sidebar-link.active,
 .light .sidebar .sidebar-link.active,
-aside .sidebar-link.active,
-.sidebar .sidebar-link.active {
+.dark aside .sidebar-link.active,
+.dark .sidebar .sidebar-link.active {
   background: #2563eb !important;
   color: #ffffff !important;
   border-left-color: transparent !important;
   font-weight: 600 !important;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3) !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25) !important;
 }
 
-/* Ensure text inside sidebar logo/header/footer stays bright and crisp in both modes */
-.light aside :is(h1, h2, h3, h4, h5, h6, span, p, a, button, div, svg):not(.btn-primary):not(.btn-primary *):not(.bg-blue-600 *):not(.bg-blue-600),
-aside :is(h1, h2, h3, h4, h5, h6, span, p, a, button, div, svg):not(.btn-primary):not(.btn-primary *):not(.bg-blue-600 *):not(.bg-blue-600) {
+.light aside .sidebar-link.active :is(span, svg, p, div),
+.dark aside .sidebar-link.active :is(span, svg, p, div) {
   color: #ffffff !important;
 }
 
-.light aside :is(.text-text-primary, .text-text, .text-text-secondary),
-aside :is(.text-text-primary, .text-text, .text-text-secondary) {
+/* Text inside sidebar header/footer/links in Light vs Dark mode */
+.light aside :is(h1, h2, h3, h4, h5, h6, span, p, a, button, div, svg):not(.bg-blue-600 *):not(.bg-blue-600):not(.sidebar-link.active):not(.sidebar-link.active *) {
+  color: #1e293b !important;
+}
+
+.dark aside :is(h1, h2, h3, h4, h5, h6, span, p, a, button, div, svg):not(.btn-primary):not(.btn-primary *):not(.bg-blue-600 *):not(.bg-blue-600) {
   color: #ffffff !important;
 }
 
-.light aside :is(.text-text-muted, .text-muted, .text-text-disabled),
-aside :is(.text-text-muted, .text-muted, .text-text-disabled) {
+.light aside :is(.text-text-muted, .text-muted, .text-text-disabled) {
+  color: #64748b !important;
+}
+
+.dark aside :is(.text-text-muted, .text-muted, .text-text-disabled) {
   color: #94a3b8 !important;
 }
 
-.light aside :is(.border-border, .border-border\/50),
-aside :is(.border-border, .border-border\/50) {
+.light aside :is(.border-border, .border-border\/50) {
+  border-color: #e2e8f0 !important;
+}
+
+.dark aside :is(.border-border, .border-border\/50) {
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 /* Sub-navigation links inside aside */
-.light aside nav .border-l,
-aside nav .border-l {
+.light aside nav .border-l {
+  border-color: #e2e8f0 !important;
+}
+
+.dark aside nav .border-l {
   border-color: rgba(255, 255, 255, 0.1) !important;
 }
 
-.light aside nav a.text-text-muted,
-aside nav a.text-text-muted {
+.light aside nav a.text-text-muted {
+  color: #475569 !important;
+}
+
+.dark aside nav a.text-text-muted {
   color: #94a3b8 !important;
 }
 
-.light aside nav a.text-text-muted:hover,
-aside nav a.text-text-muted:hover {
+.light aside nav a.text-text-muted:hover {
+  color: #0f172a !important;
+  background-color: #f1f5f9 !important;
+}
+
+.dark aside nav a.text-text-muted:hover {
   color: #ffffff !important;
   background-color: rgba(255, 255, 255, 0.05) !important;
 }
 
 .light aside nav a.text-blue-400.bg-blue-500\/10,
-aside nav a.text-blue-400.bg-blue-500\/10 {
-  color: #3b82f6 !important;
-  background-color: rgba(59, 130, 246, 0.12) !important;
+.dark aside nav a.text-blue-400.bg-blue-500\/10 {
+  color: #2563eb !important;
+  background-color: rgba(37, 99, 235, 0.1) !important;
 }
 
-/* Flyout Submenu (Collapsed Mode) - Keep Dark */
-.light .sidebar-flyout,
-.sidebar-flyout {
+/* Flyout Submenu (Collapsed Mode) */
+.light .sidebar-flyout {
+  background-color: #ffffff !important;
+  border-right: 1px solid #e2e8f0 !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12) !important;
+}
+
+.dark .sidebar-flyout {
   background-color: #0b1329 !important;
   border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
 }
 
-.light .sidebar-flyout :is(span, p, a, button, div, svg),
-.sidebar-flyout :is(span, p, a, button, div, svg) {
+.light .sidebar-flyout :is(span, p, a, button, div, svg) {
+  color: #1e293b !important;
+}
+
+.dark .sidebar-flyout :is(span, p, a, button, div, svg) {
   color: #ffffff !important;
 }
 
-.light .sidebar-flyout .text-text-muted,
-.light .sidebar-flyout .text-blue-400,
-.sidebar-flyout .text-text-muted,
-.sidebar-flyout .text-blue-400 {
+.light .sidebar-flyout .text-text-muted {
+  color: #64748b !important;
+}
+
+.dark .sidebar-flyout .text-text-muted,
+.dark .sidebar-flyout .text-blue-400 {
   color: #94a3b8 !important;
 }
 
-.light .sidebar-flyout a:hover,
-.sidebar-flyout a:hover {
+.light .sidebar-flyout a:hover {
+  color: #0f172a !important;
+  background-color: #f1f5f9 !important;
+}
+
+.dark .sidebar-flyout a:hover {
   color: #ffffff !important;
   background-color: rgba(255, 255, 255, 0.05) !important;
 }
 
 .light .sidebar-flyout a.text-blue-400.bg-blue-500\/10,
-.sidebar-flyout a.text-blue-400.bg-blue-500\/10 {
-  color: #3b82f6 !important;
-  background-color: rgba(59, 130, 246, 0.12) !important;
+.dark .sidebar-flyout a.text-blue-400.bg-blue-500\/10 {
+  color: #2563eb !important;
+  background-color: rgba(37, 99, 235, 0.1) !important;
   border-left-color: transparent !important;
 }
 

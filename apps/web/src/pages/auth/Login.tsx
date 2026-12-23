@@ -95,14 +95,14 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#060813] relative overflow-hidden">
-      {/* Dynamic Aura */}
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-blue-600/10 rounded-full blur-[120px] -translate-y-1/3 translate-x-1/3" />
-      <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-cyan-600/10 rounded-full blur-[120px] translate-y-1/3 -translate-x-1/3" />
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#060813] relative overflow-hidden transition-colors">
+      {/* Subtle Light/Dark Aura */}
+      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-blue-500/10 rounded-full blur-[120px] -translate-y-1/3 translate-x-1/3" />
+      <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-cyan-500/10 rounded-full blur-[120px] translate-y-1/3 -translate-x-1/3" />
 
       <div className="relative z-10 w-full max-w-lg px-6">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center p-3 rounded-3xl bg-[#161929]/80 border border-[#2a2d3e] shadow-2xl mb-4">
+          <div className="inline-flex items-center justify-center p-3 rounded-3xl bg-white dark:bg-[#161929]/80 border border-slate-200 dark:border-[#2a2d3e] shadow-xl mb-4">
             <img
               src={amoraLogo}
               alt="Amora Bakes & Cafe"
@@ -114,17 +114,17 @@ export default function Login() {
               }}
             />
           </div>
-          <h1 className="text-4xl font-black text-white uppercase tracking-wider">AMORA</h1>
-          <p className="text-slate-400 font-semibold text-xs mt-1 uppercase tracking-widest">Bakes & Cafe · Smart Touch POS</p>
+          <h1 className="text-4xl font-black text-slate-900 dark:text-white uppercase tracking-wider">AMORA</h1>
+          <p className="text-slate-600 dark:text-slate-400 font-semibold text-xs mt-1 uppercase tracking-widest">Bakes &amp; Cafe · Smart Touch POS</p>
         </div>
 
         {/* Modular Login Type Selector */}
-        <div className="grid grid-cols-2 p-1.5 bg-[#161929] border border-[#2a2d3e] rounded-2xl mb-8" data-testid="login-role-toggle">
+        <div className="grid grid-cols-2 p-1.5 bg-slate-200/80 dark:bg-[#161929] border border-slate-300 dark:border-[#2a2d3e] rounded-2xl mb-8" data-testid="login-role-toggle">
           <button
             onClick={() => { setLoginType('worker'); setInlineError(''); }}
             data-testid="login-worker-tab"
             aria-label="Switch to worker login"
-            className={`flex items-center justify-center gap-2 py-3.5 text-xs font-black uppercase tracking-widest rounded-xl transition-all duration-300 ${loginType === 'worker' ? 'bg-blue-600 text-white shadow-glow-sm' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`flex items-center justify-center gap-2 py-3.5 text-xs font-black uppercase tracking-widest rounded-xl transition-all duration-300 ${loginType === 'worker' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
           >
             <Loader2 className={`w-3 h-3 ${loginType === 'worker' ? 'animate-spin' : ''}`} /> Worker Login
           </button>
@@ -132,20 +132,20 @@ export default function Login() {
             onClick={() => { setLoginType('management'); setInlineError(''); }}
             data-testid="login-admin-tab"
             aria-label="Switch to admin login"
-            className={`flex items-center justify-center gap-2 py-3.5 text-xs font-black uppercase tracking-widest rounded-xl transition-all duration-300 ${loginType === 'management' ? 'bg-blue-600 text-white shadow-glow-sm' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`flex items-center justify-center gap-2 py-3.5 text-xs font-black uppercase tracking-widest rounded-xl transition-all duration-300 ${loginType === 'management' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
           >
             <Lock className="w-3 h-3" /> Admin Login
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="bg-[#161929]/50 backdrop-blur-3xl border border-[#2a2d3e] p-10 rounded-[32px] space-y-6 shadow-2xl" data-testid="login-form" aria-label="Login form">
+        <form onSubmit={handleSubmit(onSubmit)} className="bg-white dark:bg-[#161929]/50 backdrop-blur-3xl border border-slate-200 dark:border-[#2a2d3e] p-10 rounded-[32px] space-y-6 shadow-xl" data-testid="login-form" aria-label="Login form">
           <div className="min-h-[46px] flex items-center justify-center transition-all duration-300">
             {inlineError ? (
-              <div className="w-full bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs px-4 py-3 rounded-xl font-bold uppercase tracking-wide text-center" data-testid="login-inline-error" role="alert" aria-live="assertive">
+              <div className="w-full bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs px-4 py-3 rounded-xl font-bold uppercase tracking-wide text-center" data-testid="login-inline-error" role="alert" aria-live="assertive">
                 {inlineError}
               </div>
             ) : (
-              <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest opacity-40">Secured Node Portal</span>
+              <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Secured Node Portal</span>
             )}
           </div>
 
@@ -154,8 +154,8 @@ export default function Login() {
               label={loginType === 'worker' ? 'Worker Email' : 'Admin Email'}
               type="text"
               placeholder={loginType === 'worker' ? "cashier@amora.com" : "admin@amora.com"}
-              icon={<Mail className="w-4 h-4 text-blue-400" />}
-              className="bg-[#0d0f1c] border-[#2a2d3e] text-white"
+              icon={<Mail className="w-4 h-4 text-blue-500" />}
+              className="bg-slate-50 dark:bg-[#0d0f1c] border-slate-300 dark:border-[#2a2d3e] text-slate-900 dark:text-white"
               error={errors.email?.message}
               {...register('email', { required: 'Email required' })}
             />
@@ -165,8 +165,8 @@ export default function Login() {
                 label="Secured Password"
                 type={showPassword ? 'text' : 'password'}
                 placeholder="••••••••"
-                icon={<Lock className="w-4 h-4 text-blue-400" />}
-                className="bg-[#0d0f1c] border-[#2a2d3e] text-white"
+                icon={<Lock className="w-4 h-4 text-blue-500" />}
+                className="bg-slate-50 dark:bg-[#0d0f1c] border-slate-300 dark:border-[#2a2d3e] text-slate-900 dark:text-white"
                 error={errors.password?.message}
                 {...register('password', { required: 'Password required' })}
               />

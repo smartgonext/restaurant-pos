@@ -45,6 +45,7 @@ const superAdminNav: NavItem[] = [
 
 const restaurantNav: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/admin' },
+  { id: 'quick_stock', label: 'Quick Stock', icon: Package, path: '/admin/inventory/quick-stock' },
   { id: 'menu', label: 'Menu', icon: UtensilsCrossed, path: '/admin/menu', module: 'restaurant', children: [
     { label: 'Groups', path: '/admin/menu/groups' },
     { label: 'Menus', path: '/admin/menu/menus' },

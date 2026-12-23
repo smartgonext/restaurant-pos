@@ -15,8 +15,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { CashRegisterModal } from './CashRegisterModal';
-import { NetworkPeerStatusBadge } from '../NetworkPeerStatusBadge';
-import { SoftwareUpdateBadge } from '../SoftwareUpdateBadge';
 
 const LANGUAGES = [
   { code: 'en', name: 'English', native: 'English', flag: '🇺🇸' },
@@ -53,7 +51,7 @@ export function TopBar() {
   const notifRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
 
-  // Initial sync: fetch pending waiter requests to populate notification store
+  // Initial sync: fetch pending waiter requests & live low stock alerts so Notifications Bell always works!
   useEffect(() => {
     if (isSuperAdmin) return;
     api.get('/restaurant/waiter-requests')
@@ -68,6 +66,22 @@ export function TopBar() {
               timestamp: req.createdAt,
               link: '/admin/waiter-requests'
             });
+          });
+        }
+      })
+      .catch(() => {});
+
+    api.get('/restaurant/inventory/summary')
+      .then(res => {
+        const lowStock = res.data?.data?.lowStock || [];
+        if (Array.isArray(lowStock) && lowStock.length > 0) {
+          addNotification({
+            id: `low-stock-summary-${new Date().toISOString().slice(0, 10)}`,
+            title: `${lowStock.length} Items Low on Stock`,
+            message: `Top alerts: ${lowStock.slice(0, 3).map((it: any) => it.name).join(', ')}. Tap to restock in Quick Stock.`,
+            type: 'low_stock',
+            timestamp: new Date().toISOString(),
+            link: '/admin/inventory/quick-stock',
           });
         }
       })
@@ -168,7 +182,7 @@ export function TopBar() {
           </button>
 
           {/* Search */}
-          <div className="relative w-36 sm:w-64">
+          <div className="relative w-28 sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
             <input
               type="text"
@@ -181,20 +195,14 @@ export function TopBar() {
           </div>
         </div>
 
-        {/* Right side */}
-        <div className="flex items-center gap-2">
-          {/* LAN Cluster Status Badge */}
-          <NetworkPeerStatusBadge />
-
-          {/* Software Auto-Update Badge */}
-          <SoftwareUpdateBadge />
-
-          {/* Branch */}
+        {/* Right side — clean single-line aligned toolbar */}
+        <div className="flex items-center gap-2 shrink-0 flex-nowrap">
+          {/* Branch (desktop/tablet only so mobile TopBar never clips Bell or Profile!) */}
           {!user?.role.includes('superadmin') && (
-            <button className="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-border/50 bg-bg-tertiary/50 hover:bg-bg-hover transition-all group">
-              <Building2 className="w-3.5 h-3.5 text-blue-400" />
-              <span className="text-[11px] font-black uppercase tracking-widest text-text-secondary group-hover:text-text-primary">Main Branch</span>
-              <ChevronDown className="w-3 h-3 text-text-muted" />
+            <button className="hidden md:flex h-9 items-center gap-1.5 px-3 rounded-lg border border-slate-200 dark:border-border/50 bg-slate-50 dark:bg-bg-tertiary/50 hover:bg-slate-100 dark:hover:bg-bg-hover transition-all whitespace-nowrap shrink-0">
+              <Building2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 dark:text-text-secondary">Main Branch</span>
+              <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
             </button>
           )}
 
@@ -202,19 +210,20 @@ export function TopBar() {
           {!isSuperAdmin && (
             <button
               onClick={() => setIsRegisterModalOpen(true)}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-all ${
+              title={isRegisterOpen ? 'Register Open' : 'Open Register'}
+              className={`h-9 flex items-center gap-1.5 px-2 sm:px-3 rounded-lg border text-[11px] font-extrabold transition-all whitespace-nowrap shrink-0 ${
                 isRegisterOpen
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
-                  : 'bg-rose-500/10 text-rose-400 border-rose-500/30 hover:bg-rose-500/20'
+                  ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30 hover:bg-emerald-100'
+                  : 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-500/30 hover:bg-rose-100'
               }`}
             >
-              <Landmark className="w-3.5 h-3.5" />
-              <span>
+              <Landmark className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">
                 {isRegisterOpen
                   ? `Register Open (${formatCurrency(sessionData?.openingBalance || 0)})`
                   : 'Open Register'}
               </span>
-              <span className={`w-2 h-2 rounded-full ${isRegisterOpen ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`} />
+              <span className={`w-2 h-2 rounded-full shrink-0 ${isRegisterOpen ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
             </button>
           )}
 
@@ -422,25 +431,25 @@ export function TopBar() {
           </div>
 
           {/* User Menu */}
-          <div className="relative ml-2" ref={userRef}>
+          <div className="relative ml-1 shrink-0" ref={userRef}>
             <button
               onClick={() => {
                 setShowUserMenu(!showUserMenu);
                 setShowLanguageMenu(false);
                 setShowNotificationsMenu(false);
               }}
-              className="flex items-center gap-1.5 px-1.5 py-1 rounded-lg hover:bg-bg-hover transition-colors"
+              className="h-9 flex items-center gap-2 px-2 rounded-lg hover:bg-slate-100 dark:hover:bg-bg-hover transition-colors whitespace-nowrap shrink-0"
             >
-              <div className="w-8 h-8 rounded-lg bg-gradient-primary flex items-center justify-center text-white text-xs font-bold">
+              <div className="w-8 h-8 rounded-lg bg-gradient-primary flex items-center justify-center text-white text-xs font-bold shrink-0">
                 {getInitials(user?.name || 'U')}
               </div>
               {user && (
-                <div className="hidden sm:block text-left">
-                  <p className="text-sm font-medium text-text-primary leading-none">{user.name}</p>
-                  <p className="text-[11px] text-text-muted capitalize">{user.role}</p>
+                <div className="hidden sm:block text-left leading-tight">
+                  <p className="text-xs font-extrabold text-slate-900 dark:text-text-primary leading-tight">{user.name}</p>
+                  <p className="text-[10px] text-slate-500 dark:text-text-muted capitalize leading-tight">{user.role}</p>
                 </div>
               )}
-              <ChevronDown className="w-3.5 h-3.5 text-text-muted" />
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             </button>
 
             {showUserMenu && (

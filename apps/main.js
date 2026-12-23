@@ -708,27 +708,43 @@ ipcMain.on("open-customer-display", (event, url) => {
   });
 });
 
-// Silent print — no dialog
+// Silent print — auto-routes directly to the assigned printer with NO dialog
 ipcMain.on('silent-print', (event, data) => {
   const html = typeof data === 'string' ? data : data?.html;
-  const printOptions = typeof data === 'object' && data?.options ? data.options : {};
+  const printOptions = typeof data === 'object' && data?.options ? { ...data.options } : {};
+  const targetPrinter = printOptions.deviceName ? String(printOptions.deviceName).trim() : '';
   const win = new BrowserWindow({ show: false, webPreferences: { javascript: true } });
+  let done = false;
+  const finish = (errMsg) => {
+    if (done) return;
+    done = true;
+    event.reply('print-result', errMsg || null);
+    setTimeout(() => {
+      try { if (!win.isDestroyed()) win.destroy(); } catch {}
+    }, 800);
+  };
+  win.webContents.once('did-fail-load', (_e, _code, desc) => {
+    console.error(`[PRINT] Failed to render print HTML: ${desc}`);
+    finish(desc || 'Failed to render print job');
+  });
   win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
   win.webContents.once('did-finish-load', () => {
     const opts = {
       silent: true,
       printBackground: true,
-      deviceName: '',
       margins: { marginType: 'none' },
-      ...printOptions
+      ...printOptions,
     };
-    win.webContents.print(
-      opts,
-      (success, errorType) => {
-        event.reply('print-result', success ? null : errorType);
-        setTimeout(() => win.destroy(), 1000);
-      }
-    );
+    if (targetPrinter) {
+      opts.deviceName = targetPrinter;
+    } else {
+      delete opts.deviceName;
+    }
+    console.log(`[PRINT] Silent job -> printer: "${opts.deviceName || 'System Default'}"`);
+    win.webContents.print(opts, (success, errorType) => {
+      if (!success) console.error(`[PRINT] Failed on "${opts.deviceName || 'Default'}":`, errorType);
+      finish(success ? null : errorType);
+    });
   });
 });
 

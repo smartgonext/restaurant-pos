@@ -13,6 +13,7 @@ export interface PrinterInfo {
 export interface AppPrinterSettings {
   billPrinterName: string;
   kotPrinterName: string;
+  labelPrinterName: string;
   autoPrintKot: boolean;
   autoPrintBill: boolean;
 }
@@ -30,6 +31,7 @@ export function getPrinterSettings(globalDefaults?: any): AppPrinterSettings {
   return {
     billPrinterName: local.billPrinterName ?? localStorage.getItem('bill_printer_name') ?? globalDefaults?.billPrinterName ?? '',
     kotPrinterName: local.kotPrinterName ?? localStorage.getItem('kot_printer_name') ?? globalDefaults?.kotPrinterName ?? '',
+    labelPrinterName: local.labelPrinterName ?? localStorage.getItem('label_printer_name') ?? globalDefaults?.labelPrinterName ?? '',
     autoPrintKot: local.autoPrintKot ?? (localStorage.getItem('auto_print_kot') !== null ? localStorage.getItem('auto_print_kot') === 'true' : (globalDefaults?.autoPrintKot ?? true)),
     autoPrintBill: local.autoPrintBill ?? (localStorage.getItem('auto_print_bill') !== null ? localStorage.getItem('auto_print_bill') === 'true' : (globalDefaults?.autoPrintBill ?? true)),
   };
@@ -45,11 +47,22 @@ export function savePrinterSettings(settings: Partial<AppPrinterSettings>) {
     localStorage.setItem('printer_settings', JSON.stringify(updated));
     if (updated.billPrinterName !== undefined) localStorage.setItem('bill_printer_name', updated.billPrinterName);
     if (updated.kotPrinterName !== undefined) localStorage.setItem('kot_printer_name', updated.kotPrinterName);
+    if (updated.labelPrinterName !== undefined) localStorage.setItem('label_printer_name', updated.labelPrinterName);
     if (updated.autoPrintKot !== undefined) localStorage.setItem('auto_print_kot', String(updated.autoPrintKot));
     if (updated.autoPrintBill !== undefined) localStorage.setItem('auto_print_bill', String(updated.autoPrintBill));
   } catch (e) {
     console.error('Failed to save printer settings to localStorage:', e);
   }
+}
+
+/**
+ * Automatically pick the right configured printer for each job type.
+ */
+export function getTargetPrinter(jobType: 'bill' | 'kot' | 'label', globalDefaults?: any): string | undefined {
+  const s = getPrinterSettings(globalDefaults);
+  if (jobType === 'label') return s.labelPrinterName || s.billPrinterName || undefined;
+  if (jobType === 'kot') return s.kotPrinterName || s.billPrinterName || undefined;
+  return s.billPrinterName || undefined;
 }
 
 /**
@@ -111,23 +124,24 @@ export function openCashDrawer() {
   console.log('[POS] Cash drawer signal sent (browser mode - no-op):', config);
 }
 
-let printLock = false;
-let printLockTimer: any = null;
+const activePrintLocks = new Map<string, number>();
 
 /**
  * Silent print — no dialog in Electron, clean single print in browser.
- * Includes a print lock to prevent duplicate back-to-back print triggers.
+ * Lock is scoped per target printer so Bill, KOT, and Barcode label prints NEVER block each other!
  */
 export async function printHtmlOrFallback(html: string, options?: any): Promise<void> {
-  if (printLock) {
-    console.warn('[POS] Duplicate print request ignored by lock');
+  const lockKey = String(options?.deviceName || '__default__');
+  const now = Date.now();
+  const lastAt = activePrintLocks.get(lockKey) || 0;
+  if (now - lastAt < 800) {
+    console.warn(`[POS] Rapid duplicate print to "${lockKey}" ignored`);
     return;
   }
-  printLock = true;
-  clearTimeout(printLockTimer);
-  printLockTimer = setTimeout(() => {
-    printLock = false;
-  }, 2500);
+  activePrintLocks.set(lockKey, now);
+  setTimeout(() => {
+    if (activePrintLocks.get(lockKey) === now) activePrintLocks.delete(lockKey);
+  }, 900);
 
   const electron = (window as any).electron || (window as any).electronAPI;
 

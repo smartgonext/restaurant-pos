@@ -195,6 +195,11 @@ export default function SalesReport() {
           <p className="text-[11px] font-medium text-blue-400 uppercase tracking-wider">Total Sales</p>
           <p className="text-xl font-bold text-text-primary">{formatCurrency(summary.totalSales)}</p>
           <p className="text-[10px] text-text-muted">{summary.orderCount} orders</p>
+          {(summary.mainSales !== undefined || summary.tokenSales !== undefined) && (
+            <p className="text-[10px] text-text-muted/90">
+              Main: {formatCurrency(summary.mainSales || 0)} • Token: {formatCurrency(summary.tokenSales || 0)}
+            </p>
+          )}
         </Card>
         <Card className="flex flex-col gap-2 p-4 bg-gradient-to-br from-green-500/10 to-green-500/5 border-green-500/20">
           <p className="text-[11px] font-medium text-green-400 uppercase tracking-wider">Cash Payments</p>

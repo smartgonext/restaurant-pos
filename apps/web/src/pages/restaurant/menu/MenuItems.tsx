@@ -70,7 +70,8 @@ export default function MenuItems() {
     taxPercent: '0',
     enablePackOptions: false,
     stockWarningThreshold: '',
-    expiryDate: ''
+    expiryDate: '',
+    isKOTEnabled: '' as '' | 'true' | 'false'
   });
   const [packOptions, setPackOptions] = useState<Array<PackOptionForm>>([]);
   
@@ -135,7 +136,13 @@ export default function MenuItems() {
     }
   }, [searchParams, location.state]);
 
-  const debouncedSearch = useDebounce(search, 300);
+  const debouncedSearch = useDebounce(search, 250);
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 40;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, kotFilter, selectedCategory]);
 
   const { data: items = [], isLoading, refetch } = useQuery<any[]>({
     queryKey: ['menu-items', debouncedSearch, kotFilter, selectedCategory],
@@ -409,7 +416,8 @@ export default function MenuItems() {
         taxPercent: typeof item.taxPercent !== 'undefined' && item.taxPercent !== null ? String(item.taxPercent) : '0',
         enablePackOptions: Boolean(item.enablePackOptions),
         stockWarningThreshold: typeof item.stockWarningThreshold !== 'undefined' && item.stockWarningThreshold !== null ? String(item.stockWarningThreshold) : '',
-        expiryDate: item.expiryDate ? item.expiryDate.split('T')[0] : ''
+        expiryDate: item.expiryDate ? item.expiryDate.split('T')[0] : '',
+        isKOTEnabled: typeof item.isKOTEnabled === 'boolean' ? (item.isKOTEnabled ? 'true' : 'false') : ''
       });
       setPackOptions(normalizePackOptions(item.packOptions));
       setInvUnitId(matchedInv?.unitId ?? invUnits?.[0]?.id ?? null);
@@ -433,7 +441,8 @@ export default function MenuItems() {
         taxPercent: '0',
         enablePackOptions: false,
         stockWarningThreshold: '',
-        expiryDate: ''
+        expiryDate: '',
+        isKOTEnabled: ''
       });
       setPackOptions([]);
       setInvUnitId(invUnits?.[0]?.id ?? null);
@@ -798,6 +807,7 @@ export default function MenuItems() {
         menuId: showFoodFields ? (formData.menuId || undefined) : undefined,
         categoryId: formData.categoryId || undefined,
         expiryDate: formData.expiryDate ? new Date(formData.expiryDate).toISOString() : null,
+        isKOTEnabled: formData.isKOTEnabled === 'true' ? true : (formData.isKOTEnabled === 'false' ? false : null),
       };
 
       // Ensure numeric stock warning if provided
@@ -807,9 +817,11 @@ export default function MenuItems() {
         payload.stockWarningThreshold = undefined;
       }
 
-      // Determine whether the selected menu category is a KOT/food category
+      // Determine whether the item is a KOT/food item (respecting per-item override!)
       const selectedMenuCat = categories?.find((c: any) => Number(c.id) === Number(formData.categoryId));
-      const isFoodCategory = selectedMenuCat ? isCategoryKOTEnabled(selectedMenuCat) : true;
+      const isFoodCategory = formData.isKOTEnabled === 'true'
+        ? true
+        : (formData.isKOTEnabled === 'false' ? false : (selectedMenuCat ? isCategoryKOTEnabled(selectedMenuCat) : true));
       const selectedInvUnit = invUnits?.find((u: any) => Number(u.id) === Number(invUnitId));
 
       // Basic validation: name & category
@@ -1064,8 +1076,24 @@ export default function MenuItems() {
 
   // Derived state: whether selected menu category is food (KOT-enabled)
   const selectedMenuCat = categories?.find((c: any) => Number(c.id) === Number(formData.categoryId));
-  const showInventoryFields = selectedMenuCat ? !isCategoryKOTEnabled(selectedMenuCat) : false;
-  const showFoodFields = selectedMenuCat ? isCategoryKOTEnabled(selectedMenuCat) : true;
+  const isEffectiveItemKOT = (item: any) => {
+    if (typeof item?.isKOTEnabled === 'boolean') return item.isKOTEnabled;
+    return isCategoryKOTEnabled(item?.category);
+  };
+
+  const totalItemsCount = items?.length || 0;
+  const totalPages = Math.max(1, Math.ceil(totalItemsCount / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedItems = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return (items || []).slice(start, start + PAGE_SIZE);
+  }, [items, safePage]);
+
+  const effectiveItemIsKOT = formData.isKOTEnabled === 'true'
+    ? true
+    : (formData.isKOTEnabled === 'false' ? false : (selectedMenuCat ? isCategoryKOTEnabled(selectedMenuCat) : true));
+  const showInventoryFields = !effectiveItemIsKOT;
+  const showFoodFields = effectiveItemIsKOT;
   const sellingPriceNum = Number(formData.price || 0);
   const taxPercentNum = Number(formData.taxPercent || 0);
   const normalizedTaxType = String(formData.taxType || 'internal').toLowerCase();
@@ -1195,13 +1223,13 @@ export default function MenuItems() {
   };
 
   return (
-    <div className="h-full min-h-0 overflow-y-auto custom-scrollbar pr-2 space-y-6 animate-in p-1">
-      <div className="flex items-center justify-between">
+    <div className="h-full min-h-0 overflow-y-auto custom-scrollbar sm:pr-2 space-y-4 animate-in p-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-text-primary uppercase italic tracking-tight">Vibe & Dine Menu</h1>
-          <p className="text-xs text-text-muted mt-1 font-bold">Manage your gourmet offerings dynamically</p>
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-text-primary uppercase tracking-tight">Menu Items</h1>
+          <p className="text-xs text-slate-600 dark:text-text-muted mt-0.5 font-semibold">Manage items, prices, stock &amp; barcodes (Scan barcode anytime to edit!)</p>
         </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button icon={<Plus className="w-4 h-4" />} onClick={() => handleOpenModal()}>Add New Item</Button>
             {/* <Button 
               icon={<Sparkles className="w-4 h-4 text-purple-300" />} 
@@ -1301,10 +1329,10 @@ export default function MenuItems() {
 
       <Card padding={false}>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-xs table-auto">
             <thead>
-              <tr className="border-b border-border text-[10px] font-black uppercase text-text-muted bg-bg-tertiary/50 tracking-widest">
-                <th className="py-4 px-4 text-center w-12">
+              <tr className="border-b border-slate-200 dark:border-border text-[10px] font-black uppercase text-slate-600 dark:text-text-muted bg-slate-50 dark:bg-bg-tertiary/50 tracking-wider">
+                <th className="py-2.5 px-2 text-center w-9">
                   <input
                     type="checkbox"
                     className="w-4 h-4 rounded border-border text-red-500 focus:ring-red-500 cursor-pointer accent-red-500"
@@ -1313,27 +1341,27 @@ export default function MenuItems() {
                     title="Select All Items"
                   />
                 </th>
-                <th className="text-left py-4 px-6">Dish Details</th>
-                <th className="py-4 px-6 text-center">Barcode</th>
-                <th className="py-4 px-6 text-center">Group</th>
-                <th className="py-4 px-6 text-center">Price</th>
-                <th className="py-4 px-6 text-center">Type</th>
-                <th className="py-4 px-6 text-right">Actions</th>
+                <th className="text-left py-2.5 px-2">Item</th>
+                <th className="py-2.5 px-2 text-center">Barcode</th>
+                <th className="py-2.5 px-2 text-center hidden md:table-cell">Group</th>
+                <th className="py-2.5 px-2 text-center">Price</th>
+                <th className="py-2.5 px-2 text-center">Stock / Type</th>
+                <th className="py-2.5 px-2 text-right w-20">Edit</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/30">
+            <tbody className="divide-y divide-slate-100 dark:divide-border/30">
               {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i} className="hover:bg-bg-tertiary/20 transition-colors">
-                    {Array.from({ length: 7 }).map((_, j) => <td key={j} className="py-4 px-6"><Skeleton className="h-4 w-20" /></td>)}
+                Array.from({ length: 8 }).map((_, i) => (
+                  <tr key={i}>
+                    {Array.from({ length: 7 }).map((_, j) => <td key={j} className="py-2.5 px-2"><Skeleton className="h-4 w-16" /></td>)}
                   </tr>
                 ))
-              ) : items?.length === 0 ? (
-                <tr><td colSpan={7} className="py-20 text-center text-text-muted uppercase text-xs font-black italic">No items found. Create your signature dish now!</td></tr>
+              ) : totalItemsCount === 0 ? (
+                <tr><td colSpan={7} className="py-16 text-center text-slate-500 text-sm font-bold">No items found. Tap &ldquo;+ Add New Item&rdquo; or scan a barcode.</td></tr>
               ) : (
-                items?.map((item: any) => (
-                  <tr key={item.id} className={cn("hover:bg-bg-tertiary/20 transition-colors group", selectedIds.includes(item.id) && "bg-red-500/5")}>
-                    <td className="py-4 px-4 text-center w-12">
+                paginatedItems.map((item: any) => (
+                  <tr key={item.id} className={cn("hover:bg-blue-50/50 dark:hover:bg-bg-tertiary/20 transition-colors", selectedIds.includes(item.id) && "bg-red-50 dark:bg-red-500/5")}>
+                    <td className="py-2 px-2 text-center">
                       <input
                         type="checkbox"
                         className="w-4 h-4 rounded border-border text-red-500 focus:ring-red-500 cursor-pointer accent-red-500"
@@ -1341,52 +1369,59 @@ export default function MenuItems() {
                         onChange={() => handleToggleSelectItem(item.id)}
                       />
                     </td>
-                    <td className="py-4 px-6">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-xl bg-bg-tertiary border border-border/50 flex items-center justify-center overflow-hidden shadow-inner shrink-0">
+                    <td className="py-2 px-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-bg-tertiary border border-slate-200 dark:border-border/50 flex items-center justify-center overflow-hidden shrink-0">
                           {item.image ? (
                             <img
                               src={resolveImageUrl(item.image)}
                               alt={item.name}
-                              className="w-full h-full object-cover group-hover:scale-110 transition-transform"
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full h-full object-cover"
                               onError={(e: any) => {
                                 e.currentTarget.onerror = null;
-                                e.currentTarget.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="%23666" stroke-width="1.5"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>';
+                                e.currentTarget.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="1.5"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>';
                               }}
                             />
                           ) : (
-                            <span className="text-xl">🍕</span>
+                            <span className="text-base">🍰</span>
                           )}
                         </div>
-                        <div className="flex flex-col gap-0.5">
+                        <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <p className="font-black text-text-primary uppercase tracking-tighter text-sm">{item.name}</p>
+                            <p className="font-extrabold text-slate-900 dark:text-text-primary text-xs leading-snug truncate max-w-[230px]">{item.name}</p>
                             {item.description?.includes('Instant Add') && (
-                              <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                                ⚡ POS Instant
+                              <span className="px-1 py-0.5 rounded text-[8px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-200">
+                                ⚡
                               </span>
                             )}
                           </div>
-                          <span className="text-[10px] text-blue-400 font-bold uppercase">{item.category?.name || 'Uncategorized'}</span>
+                          <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase leading-none">{item.category?.name || 'Uncategorized'}</span>
                         </div>
                       </div>
                     </td>
-                    <td className="py-4 px-6 text-center">
+                    <td className="py-2 px-2 text-center whitespace-nowrap">
                       {item.productQR ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-blue-500/10 text-blue-400 border border-blue-500/30 tracking-wider shadow-sm">
-                          <QrCode size={13} className="text-blue-400" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-500/30">
+                          <QrCode size={11} className="shrink-0" />
                           {item.productQR}
                         </span>
                       ) : (
-                        <span className="text-text-muted text-xs italic font-medium">—</span>
+                        <span className="text-slate-400 text-xs">—</span>
                       )}
                     </td>
-                    <td className="py-4 px-6 text-center">
-                      <Badge variant={isCategoryKOTEnabled(item.category) ? 'kot' : 'primary'} className="uppercase font-bold tracking-wider">
-                        {item.category?.group?.name || 'General'}
-                      </Badge>
+                    <td className="py-2 px-2 text-center hidden md:table-cell whitespace-nowrap">
+                      <span className={cn(
+                        "inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase",
+                        isEffectiveItemKOT(item)
+                          ? "bg-amber-100 text-amber-800 border border-amber-200"
+                          : "bg-sky-100 text-sky-800 border border-sky-200"
+                      )}>
+                        {isEffectiveItemKOT(item) ? 'KOT' : 'Non-KOT'}
+                      </span>
                     </td>
-                    <td className="py-4 px-6 text-center font-black text-white text-md">
+                    <td className="py-2 px-2 text-center font-black text-slate-900 dark:text-white text-xs whitespace-nowrap">
                       {(() => {
                         const direct = Number(item.price);
                         if (Number.isFinite(direct) && direct > 0) return formatCurrency(direct);
@@ -1407,62 +1442,63 @@ export default function MenuItems() {
                         return formatCurrency(0);
                       })()}
                     </td>
-                    <td className="py-4 px-6 text-center">
+                    <td className="py-2 px-2 text-center whitespace-nowrap">
                       {(() => {
-                        const isKOTItem = isCategoryKOTEnabled(item.category);
+                        const isKOTItem = isEffectiveItemKOT(item);
                         if (isKOTItem) {
                           return (
-                            <div className="flex flex-col items-center justify-center gap-1">
-                              <div className="flex items-center justify-center gap-1.5">
-                                <div className={cn("w-2 h-2 rounded-full", item.isVeg ? 'bg-success shadow-[0_0_8px_rgba(34,197,94,0.4)]' : 'bg-danger shadow-[0_0_8px_rgba(239,68,68,0.4)]')} />
-                                <span className="text-[10px] font-bold uppercase text-text-secondary">{item.isVeg ? 'Veg' : 'Non-Veg'}</span>
-                              </div>
-                            </div>
+                            <span className={cn(
+                              "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                              item.isVeg
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : "bg-rose-50 text-rose-700 border-rose-200"
+                            )}>
+                              <span className={cn("w-1.5 h-1.5 rounded-full", item.isVeg ? 'bg-emerald-600' : 'bg-rose-600')} />
+                              {item.isVeg ? 'Veg' : 'Non-Veg'}
+                            </span>
                           );
                         } else {
                           const linkedInv = item.inventoryItem || (item.inventoryItemId ? invItemsById.get(Number(item.inventoryItemId)) : (item.name ? invItemsByName.get(String(item.name).trim().toLowerCase()) : null));
                           const rawStock = linkedInv?.currentStock;
                           const stockNum = rawStock != null && rawStock !== '' && !isNaN(Number(rawStock)) ? Number(rawStock) : null;
                           const threshold = Number(linkedInv?.thresholdQty ?? 5);
-                          const unitSymbol = linkedInv?.unit?.symbol || linkedInv?.unit?.name || item.salesUnit || 'pcs';
+                          const unitSymbol = linkedInv?.unit?.symbol || linkedInv?.unit?.name || item.salesUnit || 'pc';
                           const isNegative = stockNum !== null && stockNum < 0;
                           const isZero = stockNum !== null && stockNum === 0;
                           const isLowStock = stockNum !== null && stockNum > 0 && stockNum <= threshold;
 
-                          return (
-                            <div className="flex flex-col items-center justify-center gap-1">
-                              <div className="flex items-center justify-center gap-1.5">
-                                <div className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.4)]" />
-                                <span className="text-[10px] font-bold uppercase text-text-secondary">Stock</span>
-                              </div>
-                              {stockNum !== null ? (
-                                <span className={cn(
-                                  "text-[10px] font-black px-2.5 py-0.5 rounded-full border tracking-wide whitespace-nowrap shadow-sm",
-                                  isNegative
-                                    ? "bg-rose-500/20 text-rose-300 border-rose-500/50 font-black"
-                                    : isZero
-                                      ? "bg-red-500/15 text-red-400 border-red-500/30"
-                                      : isLowStock
-                                        ? "bg-amber-500/20 text-amber-300 border-amber-500/40 font-extrabold"
-                                        : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 font-bold"
-                                )}>
-                                  {`${stockNum} ${unitSymbol}`}
-                                </span>
-                              ) : (
-                                <span className="text-[9px] text-text-muted font-mono italic">No stock linked</span>
-                              )}
-                            </div>
+                          return stockNum !== null ? (
+                            <span className={cn(
+                              "text-[11px] font-black px-2 py-0.5 rounded-full border whitespace-nowrap inline-block",
+                              isNegative || isZero
+                                ? "bg-rose-100 text-rose-700 border-rose-300"
+                                : isLowStock
+                                  ? "bg-amber-100 text-amber-800 border-amber-300"
+                                  : "bg-emerald-100 text-emerald-800 border-emerald-300"
+                            )}>
+                              {`${stockNum} ${unitSymbol}`}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 font-medium">—</span>
                           );
                         }
                       })()}
                     </td>
-                    <td className="py-4 px-6 text-right">
-                      <div className="flex gap-2 justify-end opacity-40 group-hover:opacity-100 transition-opacity">
-                        <button onClick={() => handleOpenModal(item)} className="p-2 rounded-xl bg-bg-tertiary border border-border/50 hover:text-blue-400 hover:border-blue-400 transition-all">
-                           <Edit size={14} />
+                    <td className="py-2 px-2 text-right whitespace-nowrap">
+                      <div className="flex gap-1.5 justify-end">
+                        <button
+                          onClick={() => handleOpenModal(item)}
+                          title="Edit Item"
+                          className="p-2 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-600 hover:text-white transition-all"
+                        >
+                          <Edit size={13} />
                         </button>
-                        <button onClick={() => handleDelete(item.id)} className="p-2 rounded-xl bg-bg-tertiary border border-border/50 hover:text-danger hover:border-danger transition-all">
-                           <Trash2 size={14} />
+                        <button
+                          onClick={() => handleDelete(item.id)}
+                          title="Delete Item"
+                          className="p-2 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all"
+                        >
+                          <Trash2 size={13} />
                         </button>
                       </div>
                     </td>
@@ -1472,6 +1508,36 @@ export default function MenuItems() {
             </tbody>
           </table>
         </div>
+
+        {/* Fast Pagination Footer — Instant 40 items/page even with 1500+ products */}
+        {totalItemsCount > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-3 border-t border-slate-200 dark:border-border bg-slate-50 dark:bg-bg-tertiary/30 text-xs">
+            <span className="font-bold text-slate-600 dark:text-text-muted">
+              Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, totalItemsCount)} of <strong className="text-slate-900 dark:text-white">{totalItemsCount}</strong> items
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-bold disabled:opacity-40 hover:bg-slate-100"
+              >
+                ← Prev
+              </button>
+              <span className="px-3 py-1.5 font-extrabold text-slate-900 dark:text-white">
+                Page {safePage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-bold disabled:opacity-40 hover:bg-slate-100"
+              >
+                Next →
+              </button>
+            </div>
+          </div>
+        )}
       </Card>
 
       <Modal open={showModal} onClose={() => setShowModal(false)} title={editingItem ? "Edit Product" : "New Creation"} size="lg">
@@ -1645,6 +1711,27 @@ export default function MenuItems() {
                 />
               </div>
             </div>
+          </div>
+
+          {/* Simple Per-Item KOT / Non-KOT Override (works even inside one shared category!) */}
+          <div className="p-3 rounded-xl border border-slate-200 dark:border-border/50 bg-slate-50 dark:bg-bg-tertiary/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-extrabold text-text-primary uppercase tracking-wide">
+                Item Billing Type (KOT vs Direct Sell)
+              </div>
+              <div className="text-[11px] text-text-muted">
+                Choose <strong>Non-KOT</strong> for items like Puff, Samosa, Cookies &amp; Bakery stock (no kitchen ticket, syncs with ERP).
+              </div>
+            </div>
+            <select
+              className="glass-input h-9 text-xs font-bold min-w-[230px]"
+              value={formData.isKOTEnabled}
+              onChange={(e) => setFormData({ ...formData, isKOTEnabled: e.target.value as '' | 'true' | 'false' })}
+            >
+              <option value="">Follow Category ({selectedMenuCat ? (isCategoryKOTEnabled(selectedMenuCat) ? 'Currently KOT' : 'Currently Non-KOT') : 'Default'})</option>
+              <option value="false">📦 Non-KOT (Direct Sell / Bakery Stock)</option>
+              <option value="true">🍳 KOT (Kitchen Prepared Ticket)</option>
+            </select>
           </div>
 
           {/* Inventory / MRP block for non-food categories */}

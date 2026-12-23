@@ -37,7 +37,8 @@ export default function App() {
         const { data } = await api.get('/restaurant/settings');
         (globalThis as any).__RESTAURANT_SETTINGS__ = data.data;
         const mode = data?.data?.theme?.mode;
-        if (mode === 'light' || mode === 'dark') {
+        // Only apply remote theme if user has NOT saved a local preference yet
+        if (!localStorage.getItem('theme-preference-v2') && (mode === 'light' || mode === 'dark')) {
           setTheme(mode);
         }
       } catch (err) {

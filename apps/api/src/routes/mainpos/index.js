@@ -1,6 +1,8 @@
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { v4 as uuidv4 } from 'uuid';
+import { isMenuItemKOT } from '../../utils/kotHelper.js';
+import { notifyErpSale } from '../../utils/erpAutoSync.js';
 import { prisma } from '../../app.js';
 import { mainposAuth } from '../../middleware/posAuth.js';
 import { getNextTokenNumber } from '../../utils/tokenCounter.js';
@@ -593,7 +595,7 @@ export async function mainposRoutes(app) {
                     emitToRestaurant(restaurantId, 'customers_updated', { action: 'created', customer: newCustomer });
                 }
             }
-            const kotItems = menuItems.filter(mi => !mi.category || mi.category.isKOTEnabled);
+            const kotItems = menuItems.filter(mi => isMenuItemKOT(mi));
             const createdKots = [];
             const token = await prisma.$transaction(async (tx) => {
                 const tok = await tx.bakeryToken.create({
@@ -764,7 +766,7 @@ export async function mainposRoutes(app) {
                         inventoryItemMRPId: i.inventoryItemMRPId ?? undefined,
                         purchaseRate: i.purchaseRate ?? undefined,
                     });
-                    if (!mi.category || mi.category.isKOTEnabled) {
+                    if (isMenuItemKOT(mi)) {
                         kotItemsData.push({
                             menuItemId: mi.id,
                             quantity: normalizeKotQty(Number(i.quantity)),
@@ -2279,10 +2281,11 @@ export async function mainposRoutes(app) {
 async function deductStockForToken(tokenId, restaurantId, prisma) {
     const token = await prisma.bakeryToken.findUnique({
         where: { id: tokenId },
-        include: { items: { where: { isRemoved: false }, include: { menuItem: { include: { category: true } } } } },
+        include: { items: { where: { isRemoved: false }, include: { menuItem: { include: { category: { include: { group: true } }, inventoryItem: true } } } } },
     });
     if (!token)
         return;
+    const erpSoldItems = [];
     await prisma.$transaction(async (tx) => {
         for (const tokenItem of token.items) {
             // Try recipe-based consumption first
@@ -2297,15 +2300,28 @@ async function deductStockForToken(tokenId, restaurantId, prisma) {
             }
             // If no recipe, and this is NOT a KOT (food) item, check if menuItem maps directly to an inventory item (retail/non-food)
             const menuItem = tokenItem.menuItem;
-            const isKOT = !!(menuItem && menuItem.category && menuItem.category.isKOTEnabled);
-            if (!isKOT && menuItem && menuItem.inventoryItemId) {
-                const invId = Number(menuItem.inventoryItemId);
-                if (invId) {
-                    const deductQty = Number(tokenItem.quantity || 0);
-                    await tx.inventoryItem.update({ where: { id: invId }, data: { currentStock: { decrement: deductQty } } });
-                    await tx.inventoryMovement.create({ data: { restaurantId, itemId: invId, type: 'out', quantity: deductQty, note: `Token #${token.tokenNumber}` } });
+            const isKOT = isMenuItemKOT(menuItem);
+            if (!isKOT && menuItem) {
+                const deductQty = Number(tokenItem.quantity || 0);
+                if (menuItem.inventoryItemId) {
+                    const invId = Number(menuItem.inventoryItemId);
+                    if (invId) {
+                        await tx.inventoryItem.update({ where: { id: invId }, data: { currentStock: { decrement: deductQty } } });
+                        await tx.inventoryMovement.create({ data: { restaurantId, itemId: invId, type: 'out', quantity: deductQty, note: `Token #${token.tokenNumber}` } });
+                    }
                 }
+                erpSoldItems.push({
+                    restaurant_item_id: String(menuItem.id),
+                    name: menuItem.name,
+                    barcode: menuItem.productQR || menuItem.inventoryItem?.barcode || menuItem.inventoryItem?.sku || '',
+                    sku: menuItem.inventoryItem?.sku || menuItem.productQR || '',
+                    qty: deductQty,
+                });
             }
         }
     });
+    // Non-blocking auto-deduct in Bakery ERP so both softwares stay in sync!
+    if (erpSoldItems.length > 0) {
+        notifyErpSale(prisma, erpSoldItems, `Token #${token.tokenNumber}`).catch(() => {});
+    }
 }

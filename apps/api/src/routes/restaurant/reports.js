@@ -176,13 +176,17 @@ export async function reportRoutes(app) {
         if (dateFrom || dateTo)
             orderWhere.createdAt = dateWhere;
         const orders = await prisma.order.findMany({ where: orderWhere, include: { payments: true }, orderBy: { createdAt: 'asc' } });
-        // BakeryTokens: paid tokens (token-based sales)
-        const tokenWhere = { restaurantId, status: 'paid' };
+        // BakeryTokens: include all non-cancelled tokens (both paid and open/generated tokens)
+        const tokenWhere = { restaurantId, status: { not: 'cancelled' } };
         if (dateFrom || dateTo)
             tokenWhere.createdAt = dateWhere;
         const tokens = await prisma.bakeryToken.findMany({ where: tokenWhere, include: { payments: true }, orderBy: { createdAt: 'asc' } });
         // Aggregate totals from both Orders and Tokens
-        const totalSales = orders.reduce((sum, o) => sum + Number(o.total || 0), 0) + tokens.reduce((sum, t) => sum + Number(t.total || 0), 0);
+        const mainSales = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+        const tokenSales = tokens.reduce((sum, t) => sum + Number(t.total || 0), 0);
+        const paidTokenSales = tokens.filter((t) => t.status === 'paid').reduce((sum, t) => sum + Number(t.total || 0), 0);
+        const openTokenSales = tokens.filter((t) => t.status !== 'paid').reduce((sum, t) => sum + Number(t.total || 0), 0);
+        const totalSales = mainSales + tokenSales;
         const taxTotal = orders.reduce((sum, o) => sum + Number(o.sgst || 0) + Number(o.cgst || 0), 0) + tokens.reduce((sum, t) => sum + Number(t.sgst || 0) + Number(t.cgst || 0), 0);
         const paymentBreakdown = {};
         orders.forEach((o) => {
@@ -266,7 +270,7 @@ export async function reportRoutes(app) {
                     else if (method.includes('bank')) dailySalesMap[date].bank += Number(p.amount || 0);
                     if (p.isDue) dailySalesMap[date].due += Number(p.amount || 0);
                 });
-            } else {
+            } else if (t.status === 'paid') {
                 const method = String(t.paymentMethod || 'cash').toLowerCase();
                 const amt = Number(t.total || 0);
                 if (method === 'cash') dailySalesMap[date].cash += amt;
@@ -274,6 +278,8 @@ export async function reportRoutes(app) {
                 else if (method === 'card') dailySalesMap[date].card += amt;
                 else if (method.includes('bank')) dailySalesMap[date].bank += amt;
                 else dailySalesMap[date].cash += amt;
+            } else {
+                dailySalesMap[date].due += Number(t.total || 0);
             }
         });
         const dailySales = Object.values(dailySalesMap).sort((a, b) => a.name.localeCompare(b.name));
@@ -281,6 +287,10 @@ export async function reportRoutes(app) {
         const responseData = {
             summary: {
                 totalSales,
+                mainSales,
+                tokenSales,
+                paidTokenSales,
+                openTokenSales,
                 taxTotal,
                 orderCount: combinedCount,
                 avgOrderValue: combinedCount > 0 ? totalSales / combinedCount : 0,
@@ -423,7 +433,7 @@ export async function reportRoutes(app) {
         if (dateFrom || dateTo)
             orderWhere.createdAt = dateWhere;
 
-        const tokenWhere = { restaurantId, status: 'paid' };
+        const tokenWhere = { restaurantId, status: { not: 'cancelled' } };
         if (dateFrom || dateTo)
             tokenWhere.createdAt = dateWhere;
 
@@ -660,7 +670,7 @@ export async function reportRoutes(app) {
         if (dateFrom || dateTo)
             orderWhere.createdAt = dateWhere;
         const orders = await prisma.order.findMany({ where: orderWhere, include: { payments: true } });
-        const tokenWhere = { restaurantId, status: 'paid' };
+        const tokenWhere = { restaurantId, status: { not: 'cancelled' } };
         if (dateFrom || dateTo)
             tokenWhere.createdAt = dateWhere;
         const tokens = await prisma.bakeryToken.findMany({ where: tokenWhere, include: { payments: true } });
@@ -698,8 +708,8 @@ export async function reportRoutes(app) {
         const branches = await prisma.branch.findMany({ where: { restaurantId } });
         const results = [];
         for (const b of branches) {
-            const orderWhere = { restaurantId, branchId: b.id, status: 'paid' };
-            const tokenWhere = { restaurantId, branchId: b.id, status: 'paid' };
+            const orderWhere = { restaurantId, branchId: b.id, status: 'paid', bakeryToken: { is: null } };
+            const tokenWhere = { restaurantId, branchId: b.id, status: { not: 'cancelled' } };
             if (dateFrom || dateTo) {
                 const dateWhere = {};
                 if (dateFrom)
@@ -712,7 +722,7 @@ export async function reportRoutes(app) {
             const orders = await prisma.order.findMany({ where: orderWhere });
             const tokens = await prisma.bakeryToken.findMany({ where: tokenWhere });
             const sales = orders.reduce((s, o) => s + Number(o.total || 0), 0) + tokens.reduce((s, t) => s + Number(t.total || 0), 0);
-            const expWhere = { restaurantId, branchId: b.id };
+            const expWhere = { restaurantId };
             if (dateFrom || dateTo) {
                 expWhere.expenseDate = {};
                 if (dateFrom)
@@ -721,7 +731,8 @@ export async function reportRoutes(app) {
                     expWhere.expenseDate.lte = new Date(dateTo);
             }
             const expenses = await prisma.expense.findMany({ where: expWhere });
-            const expenseTotal = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+            const totalBranchExpenses = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+            const expenseTotal = branches.length > 0 ? Math.round((totalBranchExpenses / branches.length) * 100) / 100 : 0;
             results.push({ branchId: b.id, branchName: b.name, sales, expenseTotal, profit: sales - expenseTotal });
         }
         const format = String(request.query.format || request.query.export || '').toLowerCase();
@@ -1246,7 +1257,7 @@ export async function reportRoutes(app) {
         if (dateFrom || dateTo) orderWhere.createdAt = dateWhere;
         if (staffId) orderWhere.staffId = Number(staffId);
         const orders = await prisma.order.findMany({ where: orderWhere, include: { payments: true } });
-        const tokenWhere = { restaurantId, status: 'paid' };
+        const tokenWhere = { restaurantId, status: { not: 'cancelled' } };
         if (dateFrom || dateTo) tokenWhere.createdAt = dateWhere;
         const tokens = await prisma.bakeryToken.findMany({ where: tokenWhere, include: { payments: true, order: { select: { staffId: true } } } });
         
@@ -1350,7 +1361,7 @@ export async function reportRoutes(app) {
         const orderWhere = { restaurantId, status: 'paid', customerId: { not: null }, bakeryToken: { is: null } };
         if (dateFrom || dateTo) orderWhere.createdAt = dateWhere;
 
-        const tokenWhere = { restaurantId, status: 'paid' };
+        const tokenWhere = { restaurantId, status: { not: 'cancelled' } };
         if (dateFrom || dateTo) tokenWhere.createdAt = dateWhere;
 
         const [orders, tokens] = await Promise.all([

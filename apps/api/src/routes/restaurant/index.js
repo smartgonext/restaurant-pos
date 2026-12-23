@@ -1893,18 +1893,25 @@ export async function restaurantRoutes(app) {
                     return { success: false, error: 'menuId is required and no menus exist for this restaurant' };
                 }
             }
-            if (createData.enablePackOptions) {
-                const category = createData.categoryId
-                    ? await prisma.itemCategory.findFirst({ where: { id: Number(createData.categoryId), restaurantId }, include: { group: true } })
-                    : null;
-                if (!category || resolveCategoryKOT(category)) {
-                    return reply.status(400).send({ success: false, error: 'Pack options are allowed only for non-KOT items' });
-                }
+            // Normalize optional per-item KOT override (null = follow category, true = KOT, false = Non-KOT)
+            if (createData.isKOTEnabled === '' || createData.isKOTEnabled === undefined) {
+                createData.isKOTEnabled = null;
+            } else if (typeof createData.isKOTEnabled === 'string') {
+                createData.isKOTEnabled = createData.isKOTEnabled === 'true' ? true : (createData.isKOTEnabled === 'false' ? false : null);
+            } else if (typeof createData.isKOTEnabled !== 'boolean') {
+                createData.isKOTEnabled = null;
             }
             const selectedCategory = createData.categoryId
                 ? await prisma.itemCategory.findFirst({ where: { id: Number(createData.categoryId), restaurantId }, include: { group: true } })
                 : null;
-            const isFoodCategory = !selectedCategory || resolveCategoryKOT(selectedCategory);
+            const isFoodCategory = typeof createData.isKOTEnabled === 'boolean'
+                ? createData.isKOTEnabled
+                : (!selectedCategory || resolveCategoryKOT(selectedCategory));
+            if (createData.enablePackOptions) {
+                if (isFoodCategory) {
+                    return reply.status(400).send({ success: false, error: 'Pack options are allowed only for non-KOT items' });
+                }
+            }
             if (isFoodCategory) {
                 // KOT/food items do not use item-level tax settings.
                 createData.taxType = 'external';
@@ -1923,7 +1930,7 @@ export async function restaurantRoutes(app) {
                 createData.taxPercent = parsedTaxPercent;
             }
             // KOT/food items should not carry sales unit from POS menu.
-            if (!selectedCategory || resolveCategoryKOT(selectedCategory)) {
+            if (isFoodCategory) {
                 createData.salesUnit = null;
             }
             // Normalize optional unique QR value: empty string should be stored as NULL.
@@ -2085,26 +2092,30 @@ export async function restaurantRoutes(app) {
         const body = request.body;
         const updateData = { ...body };
         try {
-            const existing = await prisma.menuItem.findUnique({ where: { id: Number(id) }, select: { categoryId: true, restaurantId: true } });
+            const existing = await prisma.menuItem.findUnique({ where: { id: Number(id) }, select: { categoryId: true, restaurantId: true, isKOTEnabled: true } });
             if (!existing)
                 return reply.status(404).send({ success: false, error: 'Menu item not found' });
             if (!restaurantId) {
                 restaurantId = existing.restaurantId;
             }
-            if (updateData.enablePackOptions) {
-                const resolvedCategoryId = updateData.categoryId ?? existing.categoryId;
-                const category = resolvedCategoryId
-                    ? await prisma.itemCategory.findFirst({ where: { id: Number(resolvedCategoryId), restaurantId }, include: { group: true } })
-                    : null;
-                if (!category || resolveCategoryKOT(category)) {
-                    return reply.status(400).send({ success: false, error: 'Pack options are allowed only for non-KOT items' });
-                }
+            if (updateData.isKOTEnabled === '' || updateData.isKOTEnabled === 'follow') {
+                updateData.isKOTEnabled = null;
+            } else if (typeof updateData.isKOTEnabled === 'string') {
+                updateData.isKOTEnabled = updateData.isKOTEnabled === 'true' ? true : (updateData.isKOTEnabled === 'false' ? false : null);
             }
             const resolvedCategoryId = updateData.categoryId ?? existing.categoryId;
             const selectedCategory = resolvedCategoryId
                 ? await prisma.itemCategory.findFirst({ where: { id: Number(resolvedCategoryId), restaurantId }, include: { group: true } })
                 : null;
-            const isFoodCategory = !selectedCategory || resolveCategoryKOT(selectedCategory);
+            const effectiveKotOverride = updateData.isKOTEnabled !== undefined ? updateData.isKOTEnabled : existing.isKOTEnabled;
+            const isFoodCategory = typeof effectiveKotOverride === 'boolean'
+                ? effectiveKotOverride
+                : (!selectedCategory || resolveCategoryKOT(selectedCategory));
+            if (updateData.enablePackOptions) {
+                if (isFoodCategory) {
+                    return reply.status(400).send({ success: false, error: 'Pack options are allowed only for non-KOT items' });
+                }
+            }
             if (isFoodCategory) {
                 // KOT/food items do not use item-level tax settings.
                 updateData.taxType = 'external';
@@ -2123,7 +2134,7 @@ export async function restaurantRoutes(app) {
                 updateData.taxPercent = parsedTaxPercent;
             }
             // KOT/food items should not carry sales unit from POS menu.
-            if (!selectedCategory || resolveCategoryKOT(selectedCategory)) {
+            if (isFoodCategory) {
                 updateData.salesUnit = null;
             }
             // Normalize optional unique QR value: empty string should be stored as NULL.

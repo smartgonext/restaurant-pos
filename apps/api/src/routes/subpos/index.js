@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { v4 as uuidv4 } from 'uuid';
+import { isMenuItemKOT } from '../../utils/kotHelper.js';
 import { prisma } from '../../app.js';
 import { subposAuth } from '../../middleware/posAuth.js';
 import { getNextTokenNumber } from '../../utils/tokenCounter.js';
@@ -252,15 +253,8 @@ export async function subposRoutes(app) {
                     resolvedCustomerName = newCustomer.name;
                 }
             }
-            // Check for KOT-enabled items
-            const kotItems = menuItems.filter((mi) => {
-                if (!mi.category)
-                    return true;
-                if (mi.category.group && typeof mi.category.group.isKOTEnabled === 'boolean') {
-                    return Boolean(mi.category.group.isKOTEnabled);
-                }
-                return Boolean(mi.category.isKOTEnabled);
-            });
+            // Check for KOT-enabled items (respects per-item override!)
+            const kotItems = menuItems.filter((mi) => isMenuItemKOT(mi));
             const createdKots = [];
             const token = await prisma.$transaction(async (tx) => {
                 // Create Bakery Token
@@ -493,7 +487,7 @@ export async function subposRoutes(app) {
                         inventoryItemMRPId: i.inventoryItemMRPId ?? undefined,
                         purchaseRate: i.purchaseRate ?? undefined,
                     });
-                    const isKot = !mi.category || (mi.category.group && typeof mi.category.group.isKOTEnabled === 'boolean' ? mi.category.group.isKOTEnabled : mi.category.isKOTEnabled);
+                    const isKot = isMenuItemKOT(mi);
                     if (isKot) {
                         kotItemsData.push({
                             menuItemId: mi.id,

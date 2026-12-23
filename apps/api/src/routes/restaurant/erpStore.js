@@ -1,3 +1,4 @@
+import { isMenuItemKOT } from '../../utils/kotHelper.js';
 import { prisma } from '../../app.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { tenantScope } from '../../middleware/tenantScope.js';
@@ -105,33 +106,52 @@ async function syncRestaurant(config, log) {
         }
         
         for (const line of lines) {
-          const sku = line.sku;
+          const sku = line.sku ? String(line.sku).trim() : '';
           const qty = Number(line.qty || 0);
-          const name = line.product_name || `Product ${line.product_id}`;
+          const name = String(line.product_name || `Product ${line.product_id}`).trim();
           const sellingPrice = Number(line.selling_price || 0);
-          
-          let item = null;
-          if (sku) {
+
+          // Match existing MenuItem first (by productQR or name) so we update the REAL POS stock!
+          const matchedMenu = await tx.menuItem.findFirst({
+            where: {
+              restaurantId,
+              isDeleted: false,
+              OR: [
+                ...(sku ? [{ productQR: sku }] : []),
+                { name },
+              ],
+            },
+            include: { inventoryItem: { include: { unit: true } } },
+          });
+
+          let item = matchedMenu?.inventoryItem || null;
+          if (!item && sku) {
             item = await tx.inventoryItem.findFirst({
               where: {
                 restaurantId,
                 OR: [
                   { sku: sku },
-                  { sku: `${sku}-${restaurantId}` }
-                ]
+                  { sku: `${sku}-${restaurantId}` },
+                  { barcode: sku },
+                ],
               },
-              include: { unit: true }
+              include: { unit: true },
             });
           }
-          
+          if (!item) {
+            item = await tx.inventoryItem.findFirst({
+              where: { restaurantId, name },
+              include: { unit: true },
+            });
+          }
+
           if (item) {
             item = await tx.inventoryItem.update({
               where: { id: item.id },
               data: {
                 currentStock: { increment: qty },
-                costPerUnit: sellingPrice
               },
-              include: { unit: true }
+              include: { unit: true },
             });
           } else {
             // Check if SKU is taken globally to prevent unique constraint crashes
@@ -152,11 +172,19 @@ async function syncRestaurant(config, log) {
                 unitId: defaultUnit.id,
                 name: name,
                 sku: finalSku || undefined,
+                barcode: sku || undefined,
                 currentStock: qty,
                 costPerUnit: sellingPrice,
                 thresholdQty: 0
               },
               include: { unit: true }
+            });
+          }
+
+          if (matchedMenu && !matchedMenu.inventoryItemId) {
+            await tx.menuItem.update({
+              where: { id: matchedMenu.id },
+              data: { inventoryItemId: item.id },
             });
           }
 
@@ -260,7 +288,7 @@ async function syncRestaurant(config, log) {
       appliedCount++;
       
       // Acknowledge dispatch
-      const rxUrl = `${baseUrl.replace(/\/+$/, '')}/store/dispatches/${dispatchId}/receive`;
+      const rxUrl = getErpUrl(baseUrl, `/store/dispatches/${dispatchId}/receive`);
       try {
         await fetch(rxUrl, {
           method: 'POST',
@@ -809,7 +837,7 @@ export async function erpStoreRoutes(app) {
           sku: m.inventoryItem?.sku || `MENU-${m.id}`,
           barcode: m.inventoryItem?.barcode || m.productQR || null,
           category_name: m.category?.name || 'General',
-          is_kot_item: !!m.category?.isKOTEnabled,
+          is_kot_item: isMenuItemKOT(m),
           selling_price: Number(m.price || 0),
           cost_price: Number(m.inventoryItem?.costPerUnit || 0),
           current_stock: Number(m.inventoryItem?.currentStock || 0)
@@ -881,7 +909,7 @@ export async function erpStoreRoutes(app) {
           sku: m.inventoryItem?.sku || `MENU-${m.id}`,
           barcode: m.inventoryItem?.barcode || m.productQR || null,
           category_name: m.category?.name || 'General',
-          is_kot_item: !!m.category?.isKOTEnabled,
+          is_kot_item: isMenuItemKOT(m),
           selling_price: Number(m.price || 0),
           cost_price: Number(m.inventoryItem?.costPerUnit || 0),
           current_stock: Number(m.inventoryItem?.currentStock || 0)

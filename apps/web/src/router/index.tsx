@@ -85,6 +85,7 @@ import ProductionRecipes from '@/pages/restaurant/inventory/ProductionRecipes';
 import ProductionRuns from '@/pages/restaurant/inventory/ProductionRuns';
 import WarehouseTransfers from '@/pages/restaurant/inventory/WarehouseTransfers';
 import ErpStoreDashboard from '@/pages/restaurant/inventory/ErpStoreDashboard';
+import QuickStockPage from '@/pages/restaurant/inventory/QuickStockPage';
 import ProductionReport from '@/pages/restaurant/reports/ProductionReport';
 import AIInsights from '@/pages/restaurant/AIInsights';
 import Kiosk from '@/pages/restaurant/Kiosk';
@@ -407,6 +408,7 @@ const routes = [
       { path: 'inventory/suppliers', element: <PermissionGuard module="inventory"><InventorySuppliers /></PermissionGuard> },
       { path: 'inventory/reports', element: <PermissionGuard module="inventory"><InventoryReports /></PermissionGuard> },
       { path: 'inventory/settings', element: <PermissionGuard module="inventory"><InventorySettings /></PermissionGuard> },
+      { path: 'inventory/quick-stock', element: <PermissionGuard module="inventory"><QuickStockPage /></PermissionGuard> },
       { path: 'inventory/erp-store', element: <PermissionGuard module="inventory"><ErpStoreDashboard /></PermissionGuard> },
       { path: 'ai', element: <PermissionGuard module="ai"><AIInsights /></PermissionGuard> },
       { path: 'ai-insights', element: <PermissionGuard module="ai"><AIInsights /></PermissionGuard> },

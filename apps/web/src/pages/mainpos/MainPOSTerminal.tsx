@@ -928,6 +928,20 @@ export default function MainPOSTerminal() {
   // Advance Cake Booking & Pickups
   const [isCakeOrderModalOpen, setIsCakeOrderModalOpen] = useState(false);
   const [isCakePickupsModalOpen, setIsCakePickupsModalOpen] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    if (isMoreMenuOpen) {
+      document.addEventListener('mousedown', handleOutside);
+      return () => document.removeEventListener('mousedown', handleOutside);
+    }
+  }, [isMoreMenuOpen]);
 
   // Listen for realtime orders, waiter requests, KOT updates
   useRealtimeOrders();
@@ -3290,192 +3304,219 @@ export default function MainPOSTerminal() {
       isLight ? "bg-slate-100 text-slate-900" : "bg-[#0f1014] text-white"
     )}>
 
-      {/* Header */}
+      {/* Clean, Touch-Friendly Header */}
       <div className={cn(
-        "flex items-center justify-between px-3 py-2 border-b flex-shrink-0 transition-colors duration-200",
+        "flex items-center justify-between px-3 py-2 border-b flex-shrink-0 transition-colors duration-200 relative z-30",
         isLight ? "bg-white border-slate-200 text-slate-900 shadow-sm" : "bg-[#1a1c23] border-gray-800 text-white"
       )}>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5">
-            <span className={cn("font-black tracking-wider text-sm uppercase", isLight ? "text-slate-900" : "text-white")}>AMORA</span>
-            <span className={cn("text-xs font-semibold tracking-wide", isLight ? "text-slate-500" : "text-slate-400")}>·</span>
-            <span className={cn("font-bold uppercase tracking-wide text-[13px]", isLight ? "text-slate-800" : "text-gray-200")}>{terminal?.name ?? 'MAIN POS'}</span>
+        {/* Left: Brand + Register Status + Staff */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className={cn("font-black tracking-wider text-base uppercase", isLight ? "text-blue-700" : "text-white")}>AMORA</span>
+            <span className={cn("text-xs font-semibold", isLight ? "text-slate-400" : "text-slate-500")}>·</span>
+            <span className={cn("font-extrabold uppercase tracking-wide text-xs", isLight ? "text-slate-800" : "text-gray-200")}>{terminal?.name ?? 'BILLING POS'}</span>
           </div>
-          {user?.name && (
-            <span className={cn("px-2 py-0.5 text-[10px] font-black uppercase rounded-md border tracking-wider", isLight ? "bg-purple-100 text-purple-800 border-purple-200" : "bg-purple-500/10 text-purple-300 border-purple-500/20")}>
-              Staff: {user.name}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          {/* Theme Toggle */}
-          <button
-            onClick={toggleTheme}
-            className={cn(
-              "py-1.5 px-2.5 rounded-md text-[11px] font-bold uppercase transition flex items-center gap-1.5 border",
-              isLight
-                ? "bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300"
-                : "bg-gray-800 hover:bg-gray-700 text-amber-400 border-gray-700"
-            )}
-            title={isLight ? "Switch to Dark Mode" : "Switch to Light Mode"}
-          >
-            {isLight ? <Moon className="w-3.5 h-3.5 text-indigo-600" /> : <Sun className="w-3.5 h-3.5 text-amber-400" />}
-            <span>{isLight ? "Dark" : "Light"}</span>
-          </button>
-
-          {/* Cash Register Status Button */}
           <button
             onClick={() => setIsRegisterModalOpen(true)}
             className={cn(
-              "py-1.5 px-2.5 rounded-md text-[11px] font-bold uppercase transition flex items-center gap-1.5 border",
+              "py-1.5 px-2.5 rounded-lg text-[11px] font-bold uppercase transition flex items-center gap-1.5 border shrink-0",
               isRegisterOpen
-                ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
-                : "bg-rose-500/15 text-rose-400 border-rose-500/30 hover:bg-rose-500/25"
+                ? (isLight ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100" : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25")
+                : (isLight ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100" : "bg-rose-500/15 text-rose-400 border-rose-500/30 hover:bg-rose-500/25")
             )}
-            title="Cash Register Shift & Morning Float"
+            title="Cash Register Shift & Opening Float"
           >
+            <span className={`w-2 h-2 rounded-full ${isRegisterOpen ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
             <Landmark className="w-3.5 h-3.5" />
-            <span>
+            <span className="hidden sm:inline">
               {isRegisterOpen
-                ? `Register Open (${formatCurrency(registerSession?.openingBalance || 0)})`
+                ? `Open ${formatCurrency(registerSession?.openingBalance || 0)}`
                 : 'Open Register'}
             </span>
-            <span className={`w-2 h-2 rounded-full ${isRegisterOpen ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`} />
           </button>
-          <button
-            onClick={() => presentToCustomer()}
-            disabled={isSubmitting}
-            className={cn(
-              "py-1.5 px-2.5 rounded-md text-[11px] font-bold uppercase transition flex items-center gap-1.5 border",
-              isCustomerDisplayActive
-                ? (isLight ? "bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200" : "bg-emerald-950/60 text-emerald-300 border-emerald-700/80 hover:bg-emerald-900/60")
-                : (isLight ? "bg-slate-200 text-slate-800 border-slate-300 hover:bg-slate-300" : "bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700")
-            )}
-            title="Open or refresh Customer Display on secondary monitor"
-          >
-            <span>🖥️ Customer Screen</span>
-            <span className={cn("w-2 h-2 rounded-full", isCustomerDisplayActive ? "bg-emerald-400 animate-pulse" : "bg-gray-400")} />
-          </button>
+          {user?.name && (
+            <span className={cn("hidden md:inline-flex px-2 py-1 text-[10px] font-bold uppercase rounded-md border tracking-wide shrink-0", isLight ? "bg-slate-100 text-slate-700 border-slate-200" : "bg-purple-500/10 text-purple-300 border-purple-500/20")}>
+              {user.name}
+            </span>
+          )}
+        </div>
 
-          {/* Advance Cake Booking */}
-          <button
-            onClick={() => setIsCakeOrderModalOpen(true)}
-            className={cn(
-              "py-1.5 px-2.5 rounded-md text-[11px] font-bold uppercase transition flex items-center gap-1.5 border shadow-xs",
-              isLight
-                ? "bg-pink-100 hover:bg-pink-200 text-pink-800 border-pink-300"
-                : "bg-pink-950/60 hover:bg-pink-900/80 text-pink-300 border-pink-700/80"
-            )}
-            title="Book Advance Cake Order & Send Live Alert to Bakery Kitchen"
-          >
-            <span>🎂 Cake Order</span>
-          </button>
-
-          {/* Cake Pickups & Settlement */}
-          <button
-            onClick={() => setIsCakePickupsModalOpen(true)}
-            className={cn(
-              "py-1.5 px-2.5 rounded-md text-[11px] font-bold uppercase transition flex items-center gap-1.5 border shadow-xs",
-              isLight
-                ? "bg-purple-100 hover:bg-purple-200 text-purple-800 border-purple-300"
-                : "bg-purple-950/60 hover:bg-purple-900/80 text-purple-300 border-purple-700/80"
-            )}
-            title="View Cake Orders, Collect Balance & Take Bill"
-          >
-            <span>🎂 Pickups</span>
-          </button>
-          <span className={cn(
-            "px-2 py-1 text-[10px] font-bold uppercase rounded-md border tracking-wider",
-            isLight ? "bg-slate-100 text-slate-700 border-slate-300" : "bg-gray-800 text-gray-300 border-gray-700"
-          )}>
-            {combinedCartItemsCount} ITEMS
-          </span>
+        {/* Right: Essential Touch Actions + Clean More Menu */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => handleOpenInstantAdd()}
             className={cn(
-              "py-1.5 px-3 rounded-md text-[11px] font-black uppercase transition flex items-center gap-1.5 border shadow-sm cursor-pointer",
-              isLight 
-                ? "bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200" 
+              "py-2 px-3 rounded-lg text-xs font-extrabold uppercase transition flex items-center gap-1.5 border shadow-sm cursor-pointer",
+              isLight
+                ? "bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100"
                 : "bg-amber-950/60 text-amber-300 border-amber-700/80 hover:bg-amber-900/60"
             )}
-            title="Instant Add new product to store and add straight to cart"
+            title="Add a new item directly to store & cart"
           >
-            <Zap size={13} className="text-amber-400 fill-amber-400" />
-            <span>⚡ Instant Item</span>
+            <Zap size={14} className="text-amber-500 fill-amber-500" />
+            <span>+ Item</span>
           </button>
-          {/* <button
-            onClick={() => setWaiterBillsModalOpen(true)}
-            className={cn(
-              "py-1.5 px-2.5 rounded-md text-[11px] font-bold uppercase transition flex items-center gap-1.5",
-              pendingWaiterBills.length > 0
-                ? "bg-amber-500 text-black font-black animate-pulse shadow-lg"
-                : (isLight ? "bg-slate-200 text-slate-800 hover:bg-slate-300" : "bg-gray-800 text-gray-300")
-            )}
-            title="View Bills Requested by Waiters"
-          >
-            📋 Waiter Bills
-            {pendingWaiterBills.length > 0 && (
-              <span className="ml-1 inline-block bg-red-600 text-white text-xs font-black px-2 py-0.5 rounded-full shadow-sm">
-                {pendingWaiterBills.length}
-              </span>
-            )}
-          </button> */}
+
           <button
-            type="button"
-            onClick={() => {
-              if (activeCategory === 'kot') {
-                setActiveCategory('all');
-              } else {
-                setActiveCategory('kot');
-                setSearch('');
-              }
-            }}
-            title="KOT Products - Filter all kitchen & prepared items"
+            onClick={() => setKotsModalOpen(true)}
             className={cn(
-              "py-1.5 px-2.5 rounded-md text-[11px] font-black uppercase transition flex items-center gap-1.5 shadow-sm cursor-pointer",
-              activeCategory === 'kot'
-                ? "bg-amber-500 hover:bg-amber-400 text-black shadow-[0_0_12px_rgba(245,158,11,0.4)]"
-                : (isLight ? "bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300" : "bg-amber-950/40 hover:bg-amber-900/60 text-amber-300 border border-amber-800/60")
+              "py-2 px-3 rounded-lg text-xs font-extrabold uppercase transition flex items-center gap-1.5 border",
+              heldCount > 0
+                ? "bg-red-600 text-white border-red-600 shadow-sm"
+                : (isLight ? "bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200" : "bg-gray-800 text-gray-200 border-gray-700 hover:bg-gray-700")
             )}
+            title="View Kitchen Orders (KOT)"
           >
-            <span>🍳 KOT P</span>
-            <span className={cn(
-              "text-[9px] px-1.5 py-0.2 rounded-full font-black",
-              activeCategory === 'kot' ? "bg-black/20 text-black" : "bg-amber-500/20 text-amber-300"
-            )}>
-              {allItems.filter(i => Boolean(i.category?.isKOTEnabled)).length}
-            </span>
+            <span>KOT</span>
+            {heldCount > 0 && (
+              <span className="bg-white text-red-600 text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none">{heldCount}</span>
+            )}
           </button>
-          <button onClick={() => setKotsModalOpen(true)}
-            className={`py-1.5 px-2.5 rounded-md text-[11px] font-bold uppercase transition ${heldCount > 0 ? 'bg-red-500 text-white' : (isLight ? 'bg-slate-200 text-slate-800 hover:bg-slate-300' : 'bg-gray-800 text-gray-300')}`}>
-            KOT {heldCount > 0 && <span className="ml-2 inline-block bg-white/10 text-white text-xs px-2 py-0.5 rounded-full">{heldCount}</span>}
-          </button>
+
           <button
             onClick={() => { setOrdersModalOpen(true); setSelectedTodayOrder(null); }}
-            className="py-1.5 px-2.5 rounded-md text-[11px] font-bold uppercase transition bg-indigo-600 hover:bg-indigo-700 text-white"
+            className="py-2 px-3 rounded-lg text-xs font-extrabold uppercase transition bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 shadow-sm"
+            title="View today's completed bills"
           >
-            ORD <span className="ml-2 inline-block bg-white/10 text-white text-xs px-2 py-0.5 rounded-full">{todayOrdersCount}</span>
+            <span>Bills</span>
+            <span className="bg-white/20 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none">{todayOrdersCount}</span>
           </button>
+
           <button
             onClick={() => setTotalAModalOpen(true)}
-            className="py-1.5 px-2.5 rounded-md text-[11px] font-bold uppercase transition bg-emerald-600 hover:bg-emerald-700 text-white"
+            className="py-2 px-3 rounded-lg text-xs font-extrabold uppercase transition bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 shadow-sm"
+            title="View today's total sales & cash collection"
           >
-            Total A <span className="ml-2 inline-block bg-white/10 text-white text-xs px-2 py-0.5 rounded-full">{formatCurrency(todayCollectionAmount)}</span>
+            <span className="hidden sm:inline">Today</span>
+            <span className="bg-white/20 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none">{formatCurrency(todayCollectionAmount)}</span>
           </button>
-          <button onClick={() => setKotPopupEnabled(!kotPopupEnabled)}
-            className={`py-1.5 px-2.5 rounded-md text-[11px] font-bold uppercase transition ${kotPopupEnabled ? 'bg-amber-400 text-black' : (isLight ? 'bg-slate-200 text-slate-800' : 'bg-gray-800 text-gray-300')}`}>
-            <Bell className="w-3.5 h-3.5" />
-          </button>
-          <button onClick={() => setReturnModalOpen(true)}
-            className="py-1.5 px-2.5 rounded-md text-[11px] font-bold uppercase transition bg-orange-600 hover:bg-orange-700 text-white flex items-center gap-2">
-            <RotateCw className="w-3.5 h-3.5" /> Return
-          </button>
-          <button onClick={logout} className={cn(
-            "flex items-center gap-1.5 transition text-[11px] font-bold uppercase",
-            isLight ? "text-slate-600 hover:text-slate-900" : "text-gray-400 hover:text-white"
-          )}>
-            <LogOut className="w-3.5 h-3.5" /> Exit POS
-          </button>
+
+          {/* More Menu Dropdown for Secondary Tools */}
+          <div className="relative" ref={moreMenuRef}>
+            <button
+              type="button"
+              onClick={() => setIsMoreMenuOpen((v) => !v)}
+              className={cn(
+                "py-2 px-3 rounded-lg text-xs font-extrabold uppercase transition flex items-center gap-1 border",
+                isMoreMenuOpen
+                  ? "bg-slate-900 text-white border-slate-900"
+                  : (isLight ? "bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300" : "bg-gray-800 hover:bg-gray-700 text-white border-gray-700")
+              )}
+              title="More options & tools"
+            >
+              <span>More</span>
+              <ChevronDown className={cn("w-3.5 h-3.5 transition-transform", isMoreMenuOpen && "rotate-180")} />
+            </button>
+
+            {isMoreMenuOpen && (
+              <div className={cn(
+                "absolute right-0 mt-2 w-60 rounded-xl border shadow-2xl p-1.5 z-50 space-y-1",
+                isLight ? "bg-white border-slate-200 text-slate-800" : "bg-[#1a1c23] border-gray-700 text-white"
+              )}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveCategory(activeCategory === 'kot' ? 'all' : 'kot');
+                    setSearch('');
+                    setIsMoreMenuOpen(false);
+                  }}
+                  className={cn(
+                    "w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition text-left",
+                    isLight ? "hover:bg-amber-50 text-slate-800" : "hover:bg-gray-800 text-gray-200"
+                  )}
+                >
+                  <span>🍳 {activeCategory === 'kot' ? 'Show All Items' : 'Show Only KOT Items'}</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-black">
+                    {allItems.filter((i: any) => typeof i.isKOTEnabled === 'boolean' ? i.isKOTEnabled : Boolean(i.category?.isKOTEnabled)).length}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { presentToCustomer(); setIsMoreMenuOpen(false); }}
+                  disabled={isSubmitting}
+                  className={cn(
+                    "w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition text-left",
+                    isLight ? "hover:bg-slate-100 text-slate-800" : "hover:bg-gray-800 text-gray-200"
+                  )}
+                >
+                  <span>🖥️ Customer Screen</span>
+                  <span className={cn("w-2 h-2 rounded-full", isCustomerDisplayActive ? "bg-emerald-500" : "bg-gray-400")} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { setIsCakeOrderModalOpen(true); setIsMoreMenuOpen(false); }}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-bold transition text-left",
+                    isLight ? "hover:bg-pink-50 text-slate-800" : "hover:bg-gray-800 text-gray-200"
+                  )}
+                >
+                  <span>🎂 New Cake Order</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { setIsCakePickupsModalOpen(true); setIsMoreMenuOpen(false); }}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-bold transition text-left",
+                    isLight ? "hover:bg-purple-50 text-slate-800" : "hover:bg-gray-800 text-gray-200"
+                  )}
+                >
+                  <span>🎁 Cake Pickups</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { setReturnModalOpen(true); setIsMoreMenuOpen(false); }}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-bold transition text-left",
+                    isLight ? "hover:bg-orange-50 text-orange-700" : "hover:bg-gray-800 text-orange-400"
+                  )}
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                  <span>Return / Refund Item</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { setKotPopupEnabled(!kotPopupEnabled); setIsMoreMenuOpen(false); }}
+                  className={cn(
+                    "w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition text-left",
+                    isLight ? "hover:bg-slate-100 text-slate-800" : "hover:bg-gray-800 text-gray-200"
+                  )}
+                >
+                  <span className="flex items-center gap-2"><Bell className="w-3.5 h-3.5" /> KOT Sound Alert</span>
+                  <span className={cn("text-[10px] font-black px-1.5 py-0.5 rounded", kotPopupEnabled ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600")}>
+                    {kotPopupEnabled ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { toggleTheme(); setIsMoreMenuOpen(false); }}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-bold transition text-left",
+                    isLight ? "hover:bg-slate-100 text-slate-800" : "hover:bg-gray-800 text-gray-200"
+                  )}
+                >
+                  {isLight ? <Moon className="w-3.5 h-3.5 text-indigo-600" /> : <Sun className="w-3.5 h-3.5 text-amber-400" />}
+                  <span>{isLight ? 'Switch to Dark Mode' : 'Switch to White Mode'}</span>
+                </button>
+
+                <div className={cn("my-1 border-t", isLight ? "border-slate-200" : "border-gray-700")} />
+
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-bold transition text-left text-red-600 hover:bg-red-50"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Exit POS</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
