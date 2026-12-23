@@ -2239,8 +2239,8 @@ export default function BarcodeSettings() {
           <p className="text-xs text-text-muted mt-1">Batch print barcode price tags for shelf items, or configure weigh-scale barcode parsing formats for products sold by weight.</p>
         </div>
 
-        {/* Premium Tab Switcher */}
-        <div className="flex bg-[#0f111a] border border-border/60 rounded-xl p-1 shrink-0">
+        {/* Premium Tab Switcher — wraps cleanly, bright white in Light Mode */}
+        <div className="flex flex-wrap bg-slate-100 dark:bg-[#0f111a] border border-slate-200 dark:border-border/60 rounded-xl p-1 gap-1 shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -3414,10 +3414,10 @@ export default function BarcodeSettings() {
                       key={opt.digits}
                       type="button"
                       onClick={() => setSeqDigits(opt.digits)}
-                      className={`p-3 rounded-xl border flex flex-col items-center justify-center transition-all ${
+                      className={`p-3 rounded-xl border-2 flex flex-col items-center justify-center transition-all ${
                         seqDigits === opt.digits
-                          ? 'border-blue-500 bg-blue-500/10 text-blue-400 shadow-md shadow-blue-500/5'
-                          : 'border-border/50 bg-[#161824]/60 text-text-muted hover:text-text-primary'
+                          ? 'border-blue-600 bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 shadow-sm'
+                          : 'border-slate-300 dark:border-border/50 bg-slate-50 dark:bg-[#161824]/60 text-slate-800 dark:text-text-muted hover:bg-slate-100'
                       }`}
                     >
                       <span className="text-xs font-black">{opt.digits} Digits</span>

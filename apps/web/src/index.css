@@ -79,15 +79,82 @@
   color: #0f172a;
 }
 
-/* Light mode overrides for hardcoded dark background utilities */
-.light :is(.bg-\[\#0f1117\], .bg-\[\#1a1d27\], .bg-\[\#1e2235\], .bg-\[\#0b0f17\], .bg-\[\#0f1724\], .bg-\[\#1a1c23\], .bg-\[\#0f1014\], .bg-\[\#14151a\], .bg-\[\#16181e\], .bg-gray-900, .bg-slate-900, .bg-slate-950, .bg-slate-800, .bg-gray-800, .bg-zinc-900, .bg-zinc-950, .bg-neutral-900, .bg-neutral-950) {
+/* Universal Light Mode overrides for ALL hardcoded dark surfaces across the entire project */
+.light :is(.bg-\[\#0f1117\], .bg-\[\#1a1d27\], .bg-\[\#1e2235\], .bg-\[\#0b0f17\], .bg-\[\#0f1724\], .bg-\[\#1a1c23\], .bg-\[\#0f1014\], .bg-\[\#14151a\], .bg-\[\#16181e\], .bg-gray-900, .bg-slate-900, .bg-slate-950, .bg-slate-800, .bg-gray-800, .bg-zinc-900, .bg-zinc-950, .bg-neutral-900, .bg-neutral-950),
+.light [class^="bg-[#0"]:not(.fixed):not(.inset-0),
+.light [class*=" bg-[#0"]:not(.fixed):not(.inset-0),
+.light [class^="bg-[#1"]:not(.fixed):not(.inset-0),
+.light [class*=" bg-[#1"]:not(.fixed):not(.inset-0),
+.light [class^="bg-[#2a2d3e"]:not(.fixed):not(.inset-0),
+.light [class*=" bg-[#2a2d3e"]:not(.fixed):not(.inset-0) {
   background-color: #ffffff !important;
   color: #0f172a;
 }
 
-.light :is(.bg-gray-800\/50, .bg-slate-800\/50, .bg-slate-900\/50, .bg-\[\#111827\], .bg-gray-900\/50) {
+/* Soft light-slate fill for dark translucent boxes, pills, tabs, and bare bg-black (non-overlay) */
+.light :is(.bg-gray-800\/50, .bg-slate-800\/50, .bg-slate-900\/50, .bg-\[\#111827\], .bg-gray-900\/50),
+.light [class^="bg-black"]:not(.fixed):not(.inset-0),
+.light [class*=" bg-black"]:not(.fixed):not(.inset-0),
+.light [class^="bg-slate-9"]:not(.fixed):not(.inset-0),
+.light [class*=" bg-slate-9"]:not(.fixed):not(.inset-0),
+.light [class^="bg-gray-9"]:not(.fixed):not(.inset-0),
+.light [class*=" bg-gray-9"]:not(.fixed):not(.inset-0),
+.light [class^="bg-slate-8"]:not(.fixed):not(.inset-0),
+.light [class*=" bg-slate-8"]:not(.fixed):not(.inset-0),
+.light [class^="bg-gray-8"]:not(.fixed):not(.inset-0),
+.light [class*=" bg-gray-8"]:not(.fixed):not(.inset-0) {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* Ensure dark buttons in light mode become clean slate buttons with crisp dark text (never black-on-black) */
+.light button[class^="bg-[#0"],
+.light button[class*=" bg-[#0"],
+.light button[class^="bg-[#1"],
+.light button[class*=" bg-[#1"],
+.light button[class*="bg-slate-800"],
+.light button[class*="bg-slate-900"],
+.light button[class*="bg-gray-800"],
+.light button[class*="bg-gray-900"] {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Light mode borders for hardcoded dark navy/slate borders */
+.light [class^="border-[#1"],
+.light [class*=" border-[#1"],
+.light [class^="border-[#2"],
+.light [class*=" border-[#2"],
+.light [class*="border-slate-700"],
+.light [class*="border-gray-700"],
+.light [class*="border-slate-800"],
+.light [class*="border-gray-800"] {
+  border-color: #e2e8f0 !important;
+}
+
+/* Keep solid colored buttons/badges bright white text (standard CSS rules for clean PostCSS output) */
+.light .bg-blue-500, .light .bg-blue-600, .light .bg-indigo-600, .light .bg-emerald-600, .light .bg-green-600,
+.light .bg-red-600, .light .bg-rose-600, .light .bg-purple-600, .light .bg-amber-600, .light .bg-orange-600,
+.light .bg-violet-600, .light .bg-gradient-primary,
+.light .bg-blue-500 *, .light .bg-blue-600 *, .light .bg-indigo-600 *, .light .bg-emerald-600 *, .light .bg-green-600 *,
+.light .bg-red-600 *, .light .bg-rose-600 *, .light .bg-purple-600 *, .light .bg-amber-600 *, .light .bg-orange-600 *,
+.light .bg-violet-600 *, .light .bg-gradient-primary * {
+  color: #ffffff !important;
+}
+
+/* Light mode high-contrast text inside tables & cards */
+.light table tbody tr {
+  background-color: #ffffff !important;
+}
+.light table tbody tr:hover {
   background-color: #f8fafc !important;
-  color: #0f172a;
+}
+.light table tbody td {
+  color: #1e293b !important;
+}
+.light table tbody td :is(span, p, div):not([class*="bg-"]) {
+  color: #1e293b;
 }
 
 /* Light mode high-contrast text rules */
