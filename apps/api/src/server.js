@@ -99,12 +99,13 @@ async function start() {
     await prisma.$connect();
     serverLog('[db] connection pool established');
 
-    // Auto-heal SQLite schemas for backward compatibility with older user databases
+    // Auto-heal SQLite schemas for backward compatibility with older / production databases
     const isSqlite = (process.env.DATABASE_URL || '').startsWith('file:');
     if (isSqlite) {
       const autoMigrations = [
         'ALTER TABLE "Order" ADD COLUMN "deliveryExecutiveId" INTEGER;',
         'ALTER TABLE "DeliveryExecutive" ADD COLUMN "vehicleNumber" TEXT;',
+        'ALTER TABLE "MenuItem" ADD COLUMN "isKOTEnabled" BOOLEAN;',
       ];
       for (const sql of autoMigrations) {
         try {
